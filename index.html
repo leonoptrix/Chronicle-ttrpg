@@ -191,28 +191,92 @@
   <!-- TOASTS -->
   <div id="toast-container" class="fixed bottom-4 left-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- VERSION BADGE -->
-  <div class="fixed bottom-2.5 right-3 z-30 pointer-events-none select-none font-mono text-[10px] px-2 py-0.5 rounded-full bg-charcoal/85 border border-borderline text-muted shadow">
-    Chronicle v1.0.1
-  </div>
-
   <!-- WELCOME / LANDING SCREEN -->
   <div id="welcome-screen" class="fixed inset-0 bg-obsidian z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
-    <div class="w-full max-w-3xl space-y-6 my-auto">
+    <!-- LANDING ARTWORK BACKGROUND -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden bg-obsidian">
+      <!-- Built-in SVG scene (shows immediately in Preview and as fallback) -->
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" class="w-full h-full object-cover object-center opacity-80">
+        <defs>
+          <linearGradient id="skyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#3b5169"/>
+            <stop offset="45%" stop-color="#8da7b8"/>
+            <stop offset="78%" stop-color="#e9d8b5"/>
+            <stop offset="100%" stop-color="#f3e6ca"/>
+          </linearGradient>
+          <linearGradient id="sunGlow" x1="50%" y1="0%" x2="50%" y2="100%">
+            <stop offset="0%" stop-color="#fff4d6" stop-opacity="0.7"/>
+            <stop offset="100%" stop-color="#e9d8b5" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="meadowGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#7c9852"/>
+            <stop offset="50%" stop-color="#587a38"/>
+            <stop offset="100%" stop-color="#354f25"/>
+          </linearGradient>
+          <linearGradient id="riverGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#d7e4e8"/>
+            <stop offset="45%" stop-color="#6fa0b8"/>
+            <stop offset="100%" stop-color="#325e78"/>
+          </linearGradient>
+          <linearGradient id="mtnLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#333c47"/>
+            <stop offset="60%" stop-color="#4e5964"/>
+            <stop offset="100%" stop-color="#7c8588"/>
+          </linearGradient>
+          <linearGradient id="mtnRight" x1="100%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#2c333b"/>
+            <stop offset="55%" stop-color="#555e65"/>
+            <stop offset="100%" stop-color="#9e9985"/>
+          </linearGradient>
+        </defs>
+        <!-- Sky & Distant Sun Mist -->
+        <rect width="1600" height="900" fill="url(#skyGrad)"/>
+        <ellipse cx="820" cy="390" rx="460" ry="220" fill="url(#sunGlow)"/>
+        <!-- Far Distant Peaks -->
+        <polygon points="480,430 640,260 760,380 860,320 990,410 1120,250 1290,440" fill="#7c8f99" opacity="0.55"/>
+        <!-- Meadow Valley Floor (Middle Third) -->
+        <path d="M 380,430 L 1220,430 L 1500,900 L 100,900 Z" fill="url(#meadowGrad)"/>
+        <!-- Winding River through the Meadow -->
+        <path d="M 795,430 C 835,470 760,510 815,560 C 885,620 710,670 770,745 C 830,815 920,840 990,900 L 1095,900 C 1020,825 905,790 855,725 C 815,670 955,610 875,545 C 810,495 860,460 815,430 Z" fill="url(#riverGrad)"/>
+        <!-- Towering Left Mountains -->
+        <polygon points="-40,560 120,210 290,115 470,290 590,440 -40,680" fill="url(#mtnLeft)"/>
+        <polygon points="290,115 360,215 315,245 410,335 470,290" fill="#d9d6cc" opacity="0.45"/>
+        <polygon points="-20,700 180,340 380,260 560,490 -20,760" fill="#3a4540"/>
+        <!-- Towering Right Mountains -->
+        <polygon points="1640,540 1490,150 1310,200 1140,310 1000,445 1640,690" fill="url(#mtnRight)"/>
+        <polygon points="1490,150 1370,245 1420,285 1300,360 1310,200" fill="#f0e4c8" opacity="0.35"/>
+        <polygon points="1620,720 1430,360 1230,280 1040,500 1620,760" fill="#36423d"/>
+        <!-- Left Forests (from mountain base toward middle third) -->
+        <path d="M -20,470 L 65,430 L 130,455 L 220,420 L 310,455 L 395,435 L 490,490 L 580,535 L 620,610 L 520,720 L 380,820 L -20,860 Z" fill="#233722"/>
+        <path d="M 120,520 L 210,470 L 290,515 L 385,480 L 470,540 L 555,585 L 605,650 L 460,760 L 240,860 L 0,880 Z" fill="#182918" opacity="0.85"/>
+        <!-- Right Forests (from mountain base toward middle third) -->
+        <path d="M 1620,460 L 1525,415 L 1430,450 L 1330,425 L 1225,470 L 1120,510 L 1030,565 L 990,645 L 1100,740 L 1280,840 L 1620,860 Z" fill="#213520"/>
+        <path d="M 1500,520 L 1390,475 L 1285,525 L 1185,495 L 1085,565 L 1010,630 L 1140,760 L 1360,860 L 1600,880 Z" fill="#162616" opacity="0.85"/>
+        <!-- Foreground Valley Mist -->
+        <ellipse cx="620" cy="590" rx="220" ry="50" fill="#eef2e6" opacity="0.14"/>
+        <ellipse cx="1010" cy="600" rx="240" ry="55" fill="#eef2e6" opacity="0.14"/>
+        <!-- Foreground Rocky Mountain Overlook -->
+        <path d="M -20,760 Q 190,715 390,785 Q 580,835 800,815 Q 1030,795 1230,745 Q 1440,715 1620,765 L 1620,900 L -20,900 Z" fill="#242320"/>
+        <path d="M 280,840 Q 480,785 690,820 Q 900,855 1130,805 L 1340,900 L 180,900 Z" fill="#3a362e"/>
+      </svg>
+      <!-- High-res generated painting overlays automatically when hosted with the image file -->
+      <img src="watermarked_img_17826945654454863551.jpg" alt="Mountain valley overlooking a forest and winding river meadow" onerror="this.style.display='none'" class="absolute inset-0 w-full h-full object-cover object-center opacity-75" />
+      <div class="absolute inset-0 bg-gradient-to-b from-obsidian/65 via-obsidian/35 to-obsidian/80"></div>
+    </div>
+    <!-- VERSION BADGE (Front Page Only) -->
+    <div class="fixed bottom-2.5 right-3 z-20 pointer-events-none select-none font-mono text-[10px] px-2 py-0.5 rounded-full bg-charcoal/85 border border-borderline text-muted shadow backdrop-blur-sm">
+      Chronicle v1.2
+    </div>
+    <div class="relative z-10 w-full max-w-3xl space-y-6 my-auto">
       <div class="text-center space-y-2">
-        <div class="font-serif text-gold text-xs tracking-[0.35em] font-bold uppercase">Chronicle</div>
-        <h1 class="font-serif text-3xl sm:text-4xl font-bold text-parchment">Start a New Campaign</h1>
-        <p class="text-sm text-muted max-w-lg mx-auto">A system-agnostic TTRPG campaign tracker for D&amp;D 5e, Pathfinder, Call of Cthulhu, or your own homebrew world.</p>
+        <div class="font-serif text-gold text-xs tracking-[0.35em] font-bold uppercase drop-shadow">Chronicle</div>
+        <h1 class="font-serif text-3xl sm:text-4xl font-bold text-parchment drop-shadow">Start a New Campaign</h1>
+        <p class="text-sm text-parchment/85 max-w-lg mx-auto drop-shadow">A system-agnostic TTRPG campaign tracker for D&amp;D 5e, Pathfinder, Call of Cthulhu, or your own homebrew world.</p>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
         <!-- Create New Campaign Card -->
-        <form onsubmit="createCampaignFromLanding(event)" class="md:col-span-3 bg-charcoal border border-gold/40 rounded-xl p-6 space-y-4 shadow-2xl">
-          <div>
-            <h2 class="font-serif text-lg font-semibold text-parchment">Create a Fresh World</h2>
-            <p class="text-xs text-muted mt-0.5">Everything starts blank and saves automatically in your browser.</p>
-          </div>
-          <div class="space-y-3 text-xs">
+        <form onsubmit="createCampaignFromLanding(event)" class="md:col-span-3 bg-charcoal/90 backdrop-blur-md border border-gold/40 rounded-xl p-6 space-y-4 shadow-2xl">
             <div>
               <label class="text-[11px] text-muted block mb-1">Campaign Name</label>
               <input name="name" required placeholder="e.g. Shadows of Eldoria" class="w-full px-3 py-2.5 rounded-lg bg-obsidian border border-borderline text-parchment focus:border-gold outline-none" />
@@ -227,14 +291,13 @@
                 <input name="inWorldDate" placeholder="e.g. Day 1, Spring" value="Day 1" class="w-full px-3 py-2.5 rounded-lg bg-obsidian border border-borderline text-parchment focus:border-gold outline-none" />
               </div>
             </div>
-          </div>
           <button type="submit" class="w-full py-2.5 rounded-lg bg-gold hover:bg-goldhover text-obsidian font-semibold text-sm transition">
             Create Campaign →
           </button>
         </form>
 
         <!-- Existing Campaigns / Template / Import -->
-        <div class="md:col-span-2 bg-charcoal border border-borderline rounded-xl p-5 flex flex-col justify-between gap-4">
+        <div class="md:col-span-2 bg-charcoal/90 backdrop-blur-md border border-borderline rounded-xl p-5 flex flex-col justify-between gap-4 shadow-2xl">
           <div class="space-y-2.5">
             <h3 class="font-serif text-sm font-semibold text-parchment">Open Existing or Template</h3>
             <div id="landing-campaigns-list" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
