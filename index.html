@@ -1,0 +1,2739 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chronicle — TTRPG Campaign Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: 'var(--c-obsidian)',
+            charcoal: 'var(--c-charcoal)',
+            slatecard: 'var(--c-slatecard)',
+            slatehover: 'var(--c-slatehover)',
+            borderline: 'var(--c-borderline)',
+            parchment: 'var(--c-parchment)',
+            muted: 'var(--c-muted)',
+            gold: 'var(--c-gold)',
+            goldhover: 'var(--c-goldhover)'
+          },
+          fontFamily: {
+            serif: ['Cinzel', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --c-obsidian: #0f1014;
+      --c-charcoal: #171921;
+      --c-slatecard: #1f222d;
+      --c-slatehover: #272b39;
+      --c-borderline: #2e3344;
+      --c-parchment: #ede8dc;
+      --c-muted: #9ca3af;
+      --c-gold: #d4a84f;
+      --c-goldhover: #e5bc65;
+    }
+    html.light {
+      --c-obsidian: #f7f5f0;
+      --c-charcoal: #ffffff;
+      --c-slatecard: #ffffff;
+      --c-slatehover: #f1ede4;
+      --c-borderline: #dfd8ca;
+      --c-parchment: #1f232d;
+      --c-muted: #5c6475;
+      --c-gold: #b47d1e;
+      --c-goldhover: #966514;
+    }
+    body { background-color: var(--c-obsidian); color: var(--c-parchment); font-family: 'Inter', system-ui, sans-serif; transition: background-color 0.2s, color 0.2s; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--c-charcoal); }
+    ::-webkit-scrollbar-thumb { background: var(--c-borderline); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #d4a84f88; }
+  </style>
+</head>
+<body class="h-screen overflow-hidden flex bg-obsidian text-parchment">
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar" class="w-60 shrink-0 bg-charcoal border-r border-borderline flex flex-col z-20 transition-transform duration-200">
+    <!-- Campaign Switcher Header -->
+    <div class="p-4 border-b border-borderline">
+      <div class="flex items-center justify-between mb-2">
+        <span class="font-serif text-gold text-xs tracking-[0.2em] font-bold uppercase">Chronicle</span>
+        <span id="gm-badge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-gold/15 border border-gold/40 text-gold">GM</span>
+      </div>
+      <button onclick="openCampaignModal()" class="w-full text-left px-3 py-2 rounded-lg bg-slatecard hover:bg-slatehover border border-borderline flex items-center justify-between gap-2 transition">
+        <div class="min-w-0">
+          <div id="active-campaign-name" class="font-serif font-semibold text-sm text-parchment truncate">The Sunken Spire</div>
+          <div id="active-campaign-system" class="text-[10px] text-muted truncate">D&amp;D 5e</div>
+        </div>
+        <span class="text-muted text-xs shrink-0">▾</span>
+      </button>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="flex-1 overflow-y-auto p-2.5 space-y-1 text-sm" id="nav-links"></nav>
+
+    <!-- Bottom Utilities -->
+    <div class="p-3 border-t border-borderline space-y-2">
+      <div class="grid grid-cols-3 gap-1.5">
+        <button onclick="toggleRandomDrawer()" class="flex items-center justify-center gap-1 px-1.5 py-2 rounded-lg bg-slatecard hover:bg-slatehover border border-borderline text-parchment text-xs font-medium transition">🎲 Tables</button>
+        <button onclick="toggleScratchpad()" class="flex items-center justify-center gap-1 px-1.5 py-2 rounded-lg bg-slatecard hover:bg-slatehover border border-borderline text-parchment text-xs font-medium transition">📝 Pad</button>
+        <button onclick="openSoundboardModal()" class="flex items-center justify-center gap-1 px-1.5 py-2 rounded-lg bg-slatecard hover:bg-slatehover border border-borderline text-parchment text-xs font-medium transition">🎵 Audio</button>
+      </div>
+      <button onclick="toggleDicePanel()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-gold/15 hover:bg-gold/25 border border-gold/40 text-gold text-xs font-semibold transition">
+        <span>🎲 Dice Roller</span>
+      </button>
+      <div class="grid grid-cols-2 gap-1.5 pt-1">
+        <button onclick="toggleGmMode()" id="gm-toggle-btn" class="px-2 py-1.5 rounded-lg bg-obsidian hover:bg-slatehover border border-borderline text-[11px] text-muted hover:text-parchment transition">Player View</button>
+        <button onclick="openCmdPalette()" class="px-2 py-1.5 rounded-lg bg-obsidian hover:bg-slatehover border border-borderline text-[11px] text-muted hover:text-parchment font-mono transition">Ctrl+K</button>
+      </div>
+      <button onclick="toggleTheme()" id="theme-toggle-btn" class="w-full px-2 py-1.5 rounded-lg bg-obsidian hover:bg-slatehover border border-borderline text-[11px] text-muted hover:text-parchment transition">☀️ Light Mode</button>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button onclick="exportData()" class="px-2 py-1 rounded bg-obsidian hover:bg-slatehover border border-borderline text-[10px] text-muted hover:text-parchment transition">Export All</button>
+        <label class="px-2 py-1 rounded bg-obsidian hover:bg-slatehover border border-borderline text-[10px] text-muted hover:text-parchment transition text-center cursor-pointer">
+          Import JSON
+          <input type="file" accept=".json" onchange="importData(event)" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN AREA -->
+  <main class="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+    <header class="h-12 shrink-0 bg-charcoal/80 border-b border-borderline px-4 sm:px-6 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <span id="header-date" class="text-xs font-mono text-gold truncate"></span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="toggleTheme()" id="header-theme-btn" class="px-2.5 py-1 rounded-lg bg-obsidian border border-borderline text-xs text-muted hover:text-parchment transition" title="Toggle Light / Dark Mode">☀️</button>
+        <button onclick="openCmdPalette()" class="hidden sm:flex items-center gap-2 px-3 py-1 rounded-lg bg-obsidian border border-borderline text-xs text-muted hover:text-parchment transition">
+          <span>Quick Search or Roll...</span>
+          <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slatecard border border-borderline">Ctrl+K</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="main-content" class="flex-1 overflow-y-auto p-4 sm:p-6"></div>
+  </main>
+
+  <!-- FLOATING DICE PANEL -->
+  <div id="dice-panel" class="hidden fixed bottom-4 right-4 w-80 bg-charcoal border border-gold/40 rounded-xl shadow-2xl z-40 overflow-hidden">
+    <div class="px-4 py-2.5 bg-obsidian border-b border-borderline flex items-center justify-between">
+      <span class="font-serif font-semibold text-sm text-gold">🎲 Dice Roller</span>
+      <button onclick="toggleDicePanel()" class="text-muted hover:text-parchment text-sm">✕</button>
+    </div>
+    <div class="p-3 space-y-3 text-xs">
+      <div class="flex gap-1.5">
+        <button onclick="setDiceMode('normal')" data-dmode="normal" class="dmode-btn flex-1 py-1 rounded border border-gold bg-gold/20 text-gold font-semibold">Normal</button>
+        <button onclick="setDiceMode('adv')" data-dmode="adv" class="dmode-btn flex-1 py-1 rounded border border-borderline bg-obsidian text-muted">Adv</button>
+        <button onclick="setDiceMode('dis')" data-dmode="dis" class="dmode-btn flex-1 py-1 rounded border border-borderline bg-obsidian text-muted">Dis</button>
+      </div>
+      <div class="grid grid-cols-4 gap-1.5 font-mono">
+        <button onclick="quickRoll(4)" class="py-1.5 rounded bg-slatecard hover:bg-slatehover border border-borderline">d4</button>
+        <button onclick="quickRoll(6)" class="py-1.5 rounded bg-slatecard hover:bg-slatehover border border-borderline">d6</button>
+        <button onclick="quickRoll(8)" class="py-1.5 rounded bg-slatecard hover:bg-slatehover border border-borderline">d8</button>
+        <button onclick="quickRoll(10)" class="py-1.5 rounded bg-slatecard hover:bg-slatehover border border-borderline">d10</button>
+        <button onclick="quickRoll(12)" class="py-1.5 rounded bg-slatecard hover:bg-slatehover border border-borderline">d12</button>
+        <button onclick="quickRoll(20)" class="py-1.5 rounded bg-gold/20 hover:bg-gold/30 border border-gold/40 text-gold font-bold">d20</button>
+        <button onclick="quickRoll(100)" class="py-1.5 rounded bg-slatecard hover:bg-slatehover border border-borderline col-span-2">d100</button>
+      </div>
+      <form onsubmit="handleCustomRoll(event)" class="flex gap-1.5">
+        <input id="dice-formula" type="text" placeholder="e.g. 2d6+3" class="flex-1 px-2.5 py-1.5 rounded bg-obsidian border border-borderline font-mono text-parchment" />
+        <button type="submit" class="px-3 py-1.5 rounded bg-gold text-obsidian font-semibold">Roll</button>
+      </form>
+      <div id="dice-history" class="max-h-40 overflow-y-auto space-y-1.5 border-t border-borderline pt-2"></div>
+    </div>
+  </div>
+
+  <!-- RANDOM TABLES DRAWER -->
+  <div id="random-drawer" class="fixed top-0 right-0 h-full w-80 bg-charcoal border-l border-borderline shadow-2xl z-40 transform translate-x-full transition-transform duration-200 flex flex-col">
+    <div class="px-4 py-3 bg-obsidian border-b border-borderline flex items-center justify-between">
+      <h3 class="font-serif font-semibold text-sm text-gold">🎲 Random Tables</h3>
+      <button onclick="toggleRandomDrawer()" class="text-muted hover:text-parchment">✕</button>
+    </div>
+    <div id="random-drawer-body" class="flex-1 overflow-y-auto p-3 space-y-3"></div>
+  </div>
+
+  <!-- SCRATCHPAD DRAWER -->
+  <div id="scratchpad-drawer" class="fixed top-0 right-0 h-full w-80 bg-charcoal border-l border-borderline shadow-2xl z-40 transform translate-x-full transition-transform duration-200 flex flex-col">
+    <div class="px-4 py-3 bg-obsidian border-b border-borderline flex items-center justify-between">
+      <h3 class="font-serif font-semibold text-sm text-gold">📝 Session Scratchpad</h3>
+      <button onclick="toggleScratchpad()" class="text-muted hover:text-parchment">✕</button>
+    </div>
+    <div id="scratchpad-body" class="flex-1 overflow-y-auto p-3 space-y-4 text-xs"></div>
+  </div>
+
+  <!-- MODAL -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4" onclick="if(event.target===this) closeModal()">
+    <div id="modal-content" class="w-full max-w-2xl bg-charcoal border border-borderline rounded-xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col"></div>
+  </div>
+
+  <!-- COMMAND PALETTE -->
+  <div id="cmd-palette" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-start justify-center pt-[12vh] p-4" onclick="if(event.target===this) closeCmdPalette()">
+    <div class="w-full max-w-xl bg-charcoal border border-gold/40 rounded-xl shadow-2xl overflow-hidden">
+      <input id="cmd-input" type="text" placeholder="Jump to tab, NPC, quest, monster, or roll 2d6+4..." oninput="renderCmdResults(this.value)" onkeydown="handleCmdKey(event)" class="w-full px-4 py-3.5 bg-obsidian border-b border-borderline text-sm text-parchment outline-none" />
+      <div id="cmd-results" class="max-h-80 overflow-y-auto p-2 space-y-1 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- TOASTS -->
+  <div id="toast-container" class="fixed bottom-4 left-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- VERSION BADGE -->
+  <div class="fixed bottom-2.5 right-3 z-30 pointer-events-none select-none font-mono text-[10px] px-2 py-0.5 rounded-full bg-charcoal/85 border border-borderline text-muted shadow">
+    Chronicle v1.0.1
+  </div>
+
+  <!-- WELCOME / LANDING SCREEN -->
+  <div id="welcome-screen" class="fixed inset-0 bg-obsidian z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+    <div class="w-full max-w-3xl space-y-6 my-auto">
+      <div class="text-center space-y-2">
+        <div class="font-serif text-gold text-xs tracking-[0.35em] font-bold uppercase">Chronicle</div>
+        <h1 class="font-serif text-3xl sm:text-4xl font-bold text-parchment">Start a New Campaign</h1>
+        <p class="text-sm text-muted max-w-lg mx-auto">A system-agnostic TTRPG campaign tracker for D&amp;D 5e, Pathfinder, Call of Cthulhu, or your own homebrew world.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+        <!-- Create New Campaign Card -->
+        <form onsubmit="createCampaignFromLanding(event)" class="md:col-span-3 bg-charcoal border border-gold/40 rounded-xl p-6 space-y-4 shadow-2xl">
+          <div>
+            <h2 class="font-serif text-lg font-semibold text-parchment">Create a Fresh World</h2>
+            <p class="text-xs text-muted mt-0.5">Everything starts blank and saves automatically in your browser.</p>
+          </div>
+          <div class="space-y-3 text-xs">
+            <div>
+              <label class="text-[11px] text-muted block mb-1">Campaign Name</label>
+              <input name="name" required placeholder="e.g. Shadows of Eldoria" class="w-full px-3 py-2.5 rounded-lg bg-obsidian border border-borderline text-parchment focus:border-gold outline-none" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="text-[11px] text-muted block mb-1">System / Ruleset</label>
+                <input name="system" placeholder="e.g. D&D 5e, Pathfinder 2e" value="D&D 5e" class="w-full px-3 py-2.5 rounded-lg bg-obsidian border border-borderline text-parchment focus:border-gold outline-none" />
+              </div>
+              <div>
+                <label class="text-[11px] text-muted block mb-1">Starting In-World Date</label>
+                <input name="inWorldDate" placeholder="e.g. Day 1, Spring" value="Day 1" class="w-full px-3 py-2.5 rounded-lg bg-obsidian border border-borderline text-parchment focus:border-gold outline-none" />
+              </div>
+            </div>
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-lg bg-gold hover:bg-goldhover text-obsidian font-semibold text-sm transition">
+            Create Campaign →
+          </button>
+        </form>
+
+        <!-- Existing Campaigns / Template / Import -->
+        <div class="md:col-span-2 bg-charcoal border border-borderline rounded-xl p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-2.5">
+            <h3 class="font-serif text-sm font-semibold text-parchment">Open Existing or Template</h3>
+            <div id="landing-campaigns-list" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+          </div>
+          <div class="pt-3 border-t border-borderline space-y-2">
+            <label class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-obsidian hover:bg-slatehover border border-borderline text-xs text-muted hover:text-parchment cursor-pointer transition">
+              <span>⬆ Import Campaign JSON</span>
+              <input type="file" accept=".json" onchange="importData(event); hideLanding();" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // STATE & PERSISTENCE
+    // =========================================================================
+    const STORAGE_KEY = 'chronicle_ttrpg_state_v2';
+    let showLanding = true;
+    let currentTab = 'dashboard';
+    let wikiFilter = 'All';
+    let wikiSearch = '';
+    let graphFilter = 'All';
+    let diceMode = 'normal';
+    let lastRandomResult = null;
+    let undoStack = null;
+    let srdMonstersIndex = null;
+    let srdSpellsIndex = null;
+    let srdMagicItemsIndex = null;
+    const THEME_KEY = 'chronicle_theme_mode';
+
+    function applyTheme(mode) {
+      const html = document.documentElement;
+      if (mode === 'light') {
+        html.classList.remove('dark');
+        html.classList.add('light');
+      } else {
+        html.classList.remove('light');
+        html.classList.add('dark');
+      }
+      const btn = document.getElementById('theme-toggle-btn');
+      if (btn) btn.textContent = mode === 'light' ? '🌙 Dark Mode' : '☀️ Light Mode';
+      const hBtn = document.getElementById('header-theme-btn');
+      if (hBtn) hBtn.textContent = mode === 'light' ? '🌙' : '☀️';
+    }
+
+    function toggleTheme() {
+      const isLight = document.documentElement.classList.contains('light');
+      const next = isLight ? 'dark' : 'light';
+      localStorage.setItem(THEME_KEY, next);
+      applyTheme(next);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function uid(prefix = 'id') {
+      return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function createDefaultExtensions() {
+      const sampleSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" style="background:#16202a">
+        <defs><radialGradient id="g" cx="50%" cy="50%" r="70%"><stop offset="0%" stop-color="#223547"/><stop offset="100%" stop-color="#111922"/></radialGradient></defs>
+        <rect width="800" height="450" fill="url(#g)"/>
+        <path d="M 80 390 Q 120 260 240 240 T 430 190 T 620 120 L 760 60 L 800 450 Z" fill="#2e2a23" stroke="#d4a84f55" stroke-width="2"/>
+        <path d="M 0 110 Q 90 130 140 80 Q 180 40 240 60 L 210 150 Q 100 180 0 150 Z" fill="#2e2a23" stroke="#d4a84f44" stroke-width="2"/>
+        <text x="520" y="290" fill="#d4a84f99" font-family="Georgia,serif" font-size="22" letter-spacing="4">BROKEN COAST</text>
+        <text x="110" y="210" fill="#6fa3c777" font-family="Georgia,serif" font-size="14" letter-spacing="3">TIDAL REACH</text>
+      </svg>`;
+      return {
+        calendar: {
+          currentMonthIndex: 0,
+          currentDay: 14,
+          year: 742,
+          months: [
+            { name: 'Thawmarch', days: 30, moon: 'Waxing Crescent' },
+            { name: 'Saltwind', days: 30, moon: 'Full Silver' },
+            { name: 'Sunpeak', days: 30, moon: 'Waning Gibbous' },
+            { name: 'Ashfall', days: 30, moon: 'New Dark' }
+          ],
+          events: [
+            { id: 'ev_1', monthIndex: 0, day: 12, title: 'Party arrived in Oakhaven', type: 'Session' },
+            { id: 'ev_2', monthIndex: 0, day: 14, title: 'Low tide reveals Spire stairwell', type: 'Plot' },
+            { id: 'ev_3', monthIndex: 0, day: 20, title: 'Festival of the Lanterns', type: 'Holiday' }
+          ]
+        },
+        maps: [
+          {
+            id: 'map_1',
+            name: 'Oakhaven & The Broken Coast',
+            imageUrl: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sampleSvg),
+            pins: [
+              { id: 'pin_1', x: 52, y: 48, label: 'Oakhaven', entityId: 'ent_oakhaven', isSecret: false },
+              { id: 'pin_2', x: 24, y: 24, label: 'The Sunken Spire', entityId: 'ent_spire', isSecret: false },
+              { id: 'pin_3', x: 68, y: 66, label: 'Smuggler Sea Cave', entityId: '', isSecret: true }
+            ]
+          }
+        ],
+        economy: {
+          currencies: { gp: 145, sp: 60, cp: 30 },
+          items: [
+            { id: 'inv_1', name: 'Driftglobe Lantern', qty: 1, value: '150 gp', owner: 'Lyra', description: 'Casts soft blue light underwater.' },
+            { id: 'inv_2', name: 'Potion of Healing', qty: 3, value: '50 gp', owner: 'Party Stash', description: 'Restores 2d4+2 HP.' },
+            { id: 'inv_3', name: 'Silver Signet Ring', qty: 1, value: '25 gp', owner: 'Torin', description: 'Bears the crest of House Valen.' }
+          ]
+        },
+        bestiary: [
+          { id: 'bst_1', name: 'Drowned Sailor', cr: '1/2', hp: 22, ac: 12, initBonus: 0, stats: { str: 13, dex: 10, con: 14, int: 6, wis: 8, cha: 5 }, traits: 'Undead Fortitude', notes: 'Cutlass +3 (1d6+1). Leaves saltwater footprints.' },
+          { id: 'bst_2', name: 'Reef Bandit', cr: '1/4', hp: 11, ac: 12, initBonus: 1, stats: { str: 11, dex: 12, con: 12, int: 10, wis: 10, cha: 10 }, traits: '', notes: 'Scimitar +3 (1d6+1) or Light Crossbow +3 (1d8+1).' },
+          { id: 'bst_3', name: 'Tide Cultist', cr: '1', hp: 33, ac: 13, initBonus: 1, stats: { str: 10, dex: 12, con: 12, int: 11, wis: 14, cha: 13 }, traits: 'Dark Devotion', notes: 'Spear +3 (1d6+1), Hold Person (DC 12).' }
+        ],
+        randomTables: [
+          {
+            id: 'rt_1', name: 'Coastal Tavern Rumors', category: 'Hook',
+            entries: [
+              'A bell rings beneath the harbor every midnight when the moon is hidden.',
+              'Captain Vane paid double for barnacle-free oak planks yesterday.',
+              'Old Mags swears the lighthouse keeper hasn’t blinked in three years.',
+              'Smugglers dumped a locked brass chest off the north jetty at dawn.'
+            ]
+          },
+          {
+            id: 'rt_2', name: 'Quick NPC Names', category: 'NPC',
+            entries: ['Bramwell Hook', 'Isolde Marsh', 'Garrick Salt', 'Mira Thorne', 'Tamsin Reed', 'Corvus Vane']
+          },
+          {
+            id: 'rt_3', name: 'Tidal Encounters', category: 'Encounter',
+            entries: ['1d4 Drowned Sailors crawling up the anchor chain', 'Thick salt fog (visibility 15 ft) with distant chanting', 'A stranded rowboat holding a waterlogged journal', 'A merchant skiff offering dubious sea charts']
+          }
+        ],
+        scratchpad: {
+          notes: '• Check passive Perception (13+) for the watching crow on the jetty.\n• Valerius remembers a second exit through the flooded cellar.',
+          improvisedNpcs: [
+            { id: 'imp_1', name: 'Rook the Smuggler', note: 'Missing left pinky, raspy voice, owes Torin a favor.' }
+          ],
+          reminders: ['Lyra concentrating on Bless', 'Low tide ends at 9:00 PM in-game']
+        },
+        soundboard: [
+          { id: 'snd_1', name: 'Harbor Tavern Ambience', category: 'Tavern', url: 'https://www.youtube.com/results?search_query=dnd+harbor+tavern+ambience' },
+          { id: 'snd_2', name: 'Drowned Dungeon Drone', category: 'Dungeon', url: 'https://www.youtube.com/results?search_query=dnd+dark+dungeon+ambience' },
+          { id: 'snd_3', name: 'Epic Coastal Combat', category: 'Battle', url: 'https://www.youtube.com/results?search_query=epic+pirate+battle+music+dnd' }
+        ]
+      };
+    }
+
+    function createStarterCampaign() {
+      return {
+        id: 'camp_spire',
+        name: 'The Sunken Spire',
+        system: 'D&D 5e',
+        inWorldDate: '14 Thawmarch, 742',
+        nextSessionDate: 'Friday, 7:00 PM',
+        entities: [
+          {
+            id: 'ent_oakhaven', type: 'Location', name: 'Oakhaven',
+            summary: 'Fog-shrouded fishing town perched on timber pilings above the Broken Coast.',
+            description: 'Home to **The Salt & Lantern** tavern and the harbor guild. Locals whisper about @The Sunken Spire whenever the tide pulls abnormally far back.',
+            tags: ['town', 'coast', 'hub'], isSecret: false,
+            attrs: [{ key: 'Population', value: '~650' }, { key: 'Ruler', value: 'Harbormaster Vane' }],
+            links: ['ent_spire', 'ent_vane']
+          },
+          {
+            id: 'ent_spire', type: 'Location', name: 'The Sunken Spire',
+            summary: 'An ancient sea-tower whose upper archway surfaces only at low tide.',
+            description: 'Carved from black basalt covered in silver barnacles. Inside, @Tide Cultists search for a relic known as the Tidal Bell.',
+            tags: ['dungeon', 'ruins'], isSecret: false,
+            attrs: [{ key: 'Danger', value: 'Moderate (Tier 1)' }, { key: 'Access', value: 'Low tide only' }],
+            links: ['ent_oakhaven', 'ent_cult']
+          },
+          {
+            id: 'ent_vane', type: 'NPC', name: 'Harbormaster Vane',
+            summary: 'Stern veteran running Oakhaven’s docks with a ledger and a heavy spyglass.',
+            description: 'Wants the smuggling ring exposed before the guild envoy arrives. Quietly suspects @Oakhaven has a traitor on the council.',
+            tags: ['quest-giver', 'authority'], isSecret: false,
+            attrs: [{ key: 'Ancestry', value: 'Human' }, { key: 'Demeanor', value: 'Guarded, fair' }],
+            links: ['ent_oakhaven']
+          },
+          {
+            id: 'ent_cult', type: 'Faction', name: 'Tide Cultists',
+            summary: 'Secretive order worshipping an unnamed entity asleep in the deep trench.',
+            description: 'They wear wet-hemmed indigo cloaks and signal each other with brass clicks. Currently exploring @The Sunken Spire.',
+            tags: ['antagonist', 'secret'], isSecret: true,
+            attrs: [{ key: 'Leader', value: 'Voice Below (Unknown)' }, { key: 'Base', value: 'Flooded Vault' }],
+            links: ['ent_spire']
+          }
+        ],
+        quests: [
+          {
+            id: 'q_1', title: 'Investigate the Midnight Bell', status: 'Active',
+            summary: 'A drowned bell tolls from the reef every new moon. Find its source.',
+            reward: '150 gp + harbor favor',
+            gmNotes: 'The bell is actually a ward keeping the lower spire sealed.',
+            links: ['ent_spire', 'ent_vane']
+          },
+          {
+            id: 'q_2', title: 'Missing Cargo Ledger', status: 'Hook',
+            summary: 'Vane’s tax ledger vanished during last night’s squall.',
+            reward: '50 gp',
+            gmNotes: 'Rook the Smuggler hid it inside an empty eel barrel.',
+            links: ['ent_oakhaven']
+          }
+        ],
+        sessions: [
+          {
+            id: 'ses_1', number: 1, title: 'Salt, Fog, and Iron',
+            realDate: '2026-12-18', inWorldDate: '12 Thawmarch, 742',
+            recap: 'The party arrived aboard the gull-barge *Albatross*, met Harbormaster Vane at the docks, and fended off two Drowned Sailors near the south pier.',
+            decisions: 'Agreed to investigate the reef at next low tide.',
+            loot: 'Driftglobe Lantern, 42 gp, rusted brass key.',
+            gmNotes: 'Next session: drop the Tide Cultist clue in the tavern cellar.'
+          }
+        ],
+        party: [
+          {
+            id: 'pc_1', name: 'Lyra Vance', player: 'Maya', role: 'Cleric 3',
+            stats: [{ key: 'HP', value: '24/24' }, { key: 'AC', value: '16' }, { key: 'PP', value: '14' }]
+          },
+          {
+            id: 'pc_2', name: 'Torin Ashford', player: 'Liam', role: 'Fighter 3',
+            stats: [{ key: 'HP', value: '31/31' }, { key: 'AC', value: '17' }, { key: 'PP', value: '11' }]
+          }
+        ],
+        combat: { round: 1, turnIndex: 0, combatants: [] },
+        ...createDefaultExtensions()
+      };
+    }
+
+    function ensureCampaignExtensions(camp) {
+      const defaults = createDefaultExtensions();
+      if (!camp.calendar) camp.calendar = defaults.calendar;
+      if (!camp.maps || !Array.isArray(camp.maps) || camp.maps.length === 0) camp.maps = defaults.maps;
+      if (!camp.economy) camp.economy = defaults.economy;
+      if (!camp.bestiary) camp.bestiary = defaults.bestiary;
+      if (!camp.randomTables) camp.randomTables = defaults.randomTables;
+      if (!camp.scratchpad) camp.scratchpad = defaults.scratchpad;
+      if (!camp.soundboard) camp.soundboard = defaults.soundboard;
+      if (!camp.combat) camp.combat = { round: 1, turnIndex: 0, combatants: [] };
+      if (!camp.entities) camp.entities = [];
+      if (!camp.quests) camp.quests = [];
+      if (!camp.sessions) camp.sessions = [];
+      if (!camp.party) camp.party = [];
+      return camp;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.campaigns) && parsed.campaigns.length > 0) {
+            parsed.campaigns.forEach(ensureCampaignExtensions);
+            if (!parsed.diceHistory) parsed.diceHistory = [];
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      const starter = createStarterCampaign();
+      return {
+        gmMode: true,
+        activeCampaignId: starter.id,
+        campaigns: [starter],
+        diceHistory: []
+      };
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('Storage quota warning — consider exporting a JSON backup.', 'error');
+      }
+    }
+
+    function getCampaign() {
+      let c = state.campaigns.find(x => x.id === state.activeCampaignId);
+      if (!c) {
+        c = state.campaigns[0];
+        state.activeCampaignId = c.id;
+      }
+      return ensureCampaignExtensions(c);
+    }
+
+    function showToast(msg, type = 'info', onUndo = null) {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-red-950/90 border-red-500/50 text-red-200'
+        : type === 'success'
+        ? 'bg-emerald-950/90 border-emerald-500/50 text-emerald-200'
+        : 'bg-charcoal/95 border-gold/40 text-parchment';
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-lg border shadow-xl text-xs font-medium flex items-center gap-3 transition-all duration-300 ${colors}`;
+      const span = document.createElement('span');
+      span.textContent = msg;
+      el.appendChild(span);
+      if (typeof onUndo === 'function') {
+        undoStack = onUndo;
+        const btn = document.createElement('button');
+        btn.className = 'px-2 py-0.5 rounded bg-gold text-obsidian font-bold text-[11px] hover:bg-goldhover transition';
+        btn.textContent = 'Undo';
+        btn.onclick = () => {
+          if (undoStack) { undoStack(); undoStack = null; }
+          el.remove();
+        };
+        el.appendChild(btn);
+      }
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, onUndo ? 5000 : 2600);
+    }
+
+    function showModal(html) {
+      document.getElementById('modal-content').innerHTML = html;
+      document.getElementById('modal-backdrop').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-backdrop').classList.add('hidden');
+      document.getElementById('modal-content').innerHTML = '';
+    }
+
+    function formatMarkdownWithMentions(text) {
+      const camp = getCampaign();
+      let html = escapeHtml(text || '');
+      html = html.replace(/\*\*(.+?)\*\*/g, '<strong class="text-parchment font-semibold">$1</strong>');
+      html = html.replace(/\*(.+?)\*/g, '<em class="italic">$1</em>');
+      html = html.replace(/@([A-Za-z0-9 '&-]+)/g, (match, name) => {
+        const trimmed = name.trim();
+        const found = camp.entities.find(e => trimmed.toLowerCase().startsWith(e.name.toLowerCase()));
+        if (found) {
+          const rest = trimmed.slice(found.name.length);
+          return `<button onclick="openEntityDetailModal('${found.id}')" class="px-1.5 py-0.5 rounded bg-gold/15 border border-gold/40 text-gold hover:bg-gold/25 text-[11px] font-medium">@${escapeHtml(found.name)}</button>${rest}`;
+        }
+        return match;
+      });
+      return html.replace(/\n/g, '<br/>');
+    }
+
+    // =========================================================================
+    // NAVIGATION & RENDER ROOT
+    // =========================================================================
+    const NAV_ITEMS = [
+      { id: 'dashboard', label: 'Dashboard', icon: '🏛' },
+      { id: 'wiki', label: 'World & Wiki', icon: '📜' },
+      { id: 'quests', label: 'Quests', icon: '⚔' },
+      { id: 'sessions', label: 'Sessions', icon: '📖' },
+      { id: 'party', label: 'Party & PCs', icon: '🛡' },
+      { id: 'combat', label: 'Combat Tracker', icon: '💀' },
+      { id: 'bestiary', label: 'Bestiary', icon: '🐉' },
+      { id: 'loot', label: 'Loot & Economy', icon: '💰' },
+      { id: 'calendar', label: 'Calendar', icon: '🌙' },
+      { id: 'maps', label: 'Maps & Pins', icon: '🗺' },
+      { id: 'graph', label: 'Relation Graph', icon: '🕸' }
+    ];
+
+    function setTab(tab) {
+      currentTab = tab;
+      renderApp();
+    }
+
+    function toggleGmMode() {
+      state.gmMode = !state.gmMode;
+      saveState();
+      showToast(state.gmMode ? 'Switched to GM View (Secrets Visible)' : 'Switched to Player View (Secrets Hidden)');
+      renderApp();
+    }
+
+    function renderApp() {
+      const camp = getCampaign();
+      document.getElementById('active-campaign-name').textContent = camp.name;
+      document.getElementById('active-campaign-system').textContent = camp.system || 'System-Agnostic';
+      document.getElementById('header-date').textContent = `${camp.inWorldDate || 'No date set'} • Next: ${camp.nextSessionDate || 'TBD'}`;
+      document.getElementById('gm-badge').textContent = state.gmMode ? 'GM' : 'PLAYER';
+      document.getElementById('gm-toggle-btn').textContent = state.gmMode ? 'Player View' : 'GM View';
+
+      document.getElementById('nav-links').innerHTML = NAV_ITEMS.map(item => `
+        <button onclick="setTab('${item.id}')" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left transition ${currentTab === item.id ? 'bg-gold/15 text-gold border border-gold/40 font-semibold' : 'text-muted hover:text-parchment hover:bg-slatehover border border-transparent'}">
+          <span>${item.icon}</span>
+          <span>${item.label}</span>
+        </button>
+      `).join('');
+
+      const main = document.getElementById('main-content');
+      switch (currentTab) {
+        case 'dashboard': main.innerHTML = renderDashboard(); break;
+        case 'wiki': main.innerHTML = renderWiki(); break;
+        case 'quests': main.innerHTML = renderQuests(); break;
+        case 'sessions': main.innerHTML = renderSessions(); break;
+        case 'party': main.innerHTML = renderParty(); break;
+        case 'combat': main.innerHTML = renderCombat(); break;
+        case 'bestiary': main.innerHTML = renderBestiary(); break;
+        case 'loot': main.innerHTML = renderLoot(); break;
+        case 'calendar': main.innerHTML = renderCalendar(); break;
+        case 'maps': main.innerHTML = renderMaps(); break;
+        case 'graph':
+          main.innerHTML = renderGraph();
+          setTimeout(initGraphCanvas, 20);
+          break;
+        default: main.innerHTML = renderDashboard();
+      }
+      renderDiceHistory();
+      renderRandomDrawerIfOpen();
+      renderScratchpadIfOpen();
+    }
+
+    function showLandingScreen() {
+      showLanding = true;
+      const el = document.getElementById('welcome-screen');
+      if (!el) return;
+      el.classList.remove('hidden');
+      renderLandingCampaigns();
+    }
+
+    function hideLanding() {
+      showLanding = false;
+      const el = document.getElementById('welcome-screen');
+      if (el) el.classList.add('hidden');
+    }
+
+    function renderLandingCampaigns() {
+      const box = document.getElementById('landing-campaigns-list');
+      if (!box) return;
+      box.innerHTML = state.campaigns.map(c => {
+        const isTemplate = c.id === 'camp_spire';
+        return `
+          <button type="button" onclick="openCampaignFromLanding('${c.id}')" class="w-full text-left p-3 rounded-lg bg-obsidian hover:bg-slatehover border border-borderline hover:border-gold/50 transition">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-serif font-semibold text-xs text-parchment truncate">${escapeHtml(c.name)}</span>
+              ${isTemplate ? `<span class="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-gold/15 border border-gold/40 text-gold shrink-0">Template</span>` : ''}
+            </div>
+            <div class="text-[11px] text-muted mt-0.5">${escapeHtml(c.system || 'System-Agnostic')} • ${c.entities.length} entities</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function openCampaignFromLanding(id) {
+      state.activeCampaignId = id;
+      saveState();
+      hideLanding();
+      renderApp();
+    }
+
+    function createCampaignFromLanding(ev) {
+      ev.preventDefault();
+      const f = ev.target;
+      const camp = {
+        id: uid('camp'),
+        name: f.name.value.trim(),
+        system: f.system.value.trim() || 'System-Agnostic',
+        inWorldDate: f.inWorldDate.value.trim() || 'Day 1',
+        nextSessionDate: 'TBD',
+        entities: [], quests: [], sessions: [], party: [],
+        combat: { round: 1, turnIndex: 0, combatants: [] },
+        ...createDefaultExtensions()
+      };
+      camp.maps[0].pins = [];
+      state.campaigns.push(camp);
+      state.activeCampaignId = camp.id;
+      saveState();
+      f.reset();
+      hideLanding();
+      showToast(`Created "${camp.name}"!`, 'success');
+      renderApp();
+    }
+
+    // =========================================================================
+    // MODULE 1: DASHBOARD
+    // =========================================================================
+    function renderDashboard() {
+      const camp = getCampaign();
+      const visibleEntities = camp.entities.filter(e => state.gmMode || !e.isSecret);
+      const activeQuests = camp.quests.filter(q => q.status === 'Active');
+      const latestSession = [...camp.sessions].sort((a, b) => b.number - a.number)[0];
+
+      return `
+        <div class="max-w-5xl mx-auto space-y-6">
+          <div class="bg-slatecard border border-borderline rounded-xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div class="text-[11px] font-mono text-gold uppercase tracking-widest mb-1">${escapeHtml(camp.system || 'System-Agnostic')}</div>
+              <h1 class="font-serif text-3xl font-bold text-parchment">${escapeHtml(camp.name)}</h1>
+              <p class="text-xs text-muted mt-1">In-World: <span class="text-parchment">${escapeHtml(camp.inWorldDate || 'TBD')}</span> • Next Session: <span class="text-parchment">${escapeHtml(camp.nextSessionDate || 'TBD')}</span></p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="openEntityModal()" class="px-3 py-2 rounded-lg bg-gold hover:bg-goldhover text-obsidian font-semibold text-xs transition">+ Entity</button>
+              <button onclick="openQuestModal()" class="px-3 py-2 rounded-lg bg-charcoal hover:bg-slatehover border border-borderline text-xs transition">+ Quest</button>
+              <button onclick="openSessionModal()" class="px-3 py-2 rounded-lg bg-charcoal hover:bg-slatehover border border-borderline text-xs transition">+ Session</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            ${[
+              ['Lore Entities', visibleEntities.length, 'wiki'],
+              ['Active Quests', activeQuests.length, 'quests'],
+              ['Sessions Logged', camp.sessions.length, 'sessions'],
+              ['Party Members', camp.party.length, 'party']
+            ].map(([label, val, tab]) => `
+              <button onclick="setTab('${tab}')" class="bg-slatecard hover:bg-slatehover border border-borderline rounded-xl p-4 text-left transition">
+                <div class="text-[11px] text-muted uppercase tracking-wider">${label}</div>
+                <div class="font-serif text-3xl font-bold text-gold mt-1">${val}</div>
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="bg-slatecard border border-borderline rounded-xl p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-serif font-semibold text-parchment">Active Quests</h3>
+                <button onclick="setTab('quests')" class="text-xs text-gold hover:underline">View all →</button>
+              </div>
+              ${activeQuests.length === 0 ? `<p class="text-xs text-muted italic">No active quests right now.</p>` : activeQuests.map(q => `
+                <div class="p-3 rounded-lg bg-obsidian border border-borderline">
+                  <div class="font-semibold text-sm text-parchment">${escapeHtml(q.title)}</div>
+                  <p class="text-xs text-muted mt-0.5">${escapeHtml(q.summary || '')}</p>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="bg-slatecard border border-borderline rounded-xl p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-serif font-semibold text-parchment">Latest Session</h3>
+                <button onclick="setTab('sessions')" class="text-xs text-gold hover:underline">All logs →</button>
+              </div>
+              ${latestSession ? `
+                <div class="p-3 rounded-lg bg-obsidian border border-borderline space-y-1.5">
+                  <div class="text-[10px] font-mono text-gold">SESSION #${latestSession.number} • ${escapeHtml(latestSession.inWorldDate || '')}</div>
+                  <div class="font-serif font-semibold text-base text-parchment">${escapeHtml(latestSession.title)}</div>
+                  <p class="text-xs text-muted leading-relaxed">${escapeHtml(latestSession.recap || '')}</p>
+                </div>
+              ` : `<p class="text-xs text-muted italic">No sessions logged yet.</p>`}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // MODULE 2: WORLD & LORE WIKI
+    // =========================================================================
+    function renderWiki() {
+      const camp = getCampaign();
+      const types = ['All', 'NPC', 'Location', 'Faction', 'Item', 'Deity'];
+      const filtered = camp.entities.filter(e => {
+        if (!state.gmMode && e.isSecret) return false;
+        if (wikiFilter !== 'All' && e.type !== wikiFilter) return false;
+        if (wikiSearch && !`${e.name} ${e.summary} ${(e.tags || []).join(' ')}`.toLowerCase().includes(wikiSearch.toLowerCase())) return false;
+        return true;
+      });
+
+      return `
+        <div class="max-w-5xl mx-auto space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="font-serif text-2xl font-bold text-parchment">World &amp; Lore Wiki</h2>
+              <p class="text-xs text-muted mt-0.5">Cross-linked NPCs, locations, factions, items, and deities. Use @Name to mention entries.</p>
+            </div>
+            <div class="flex items-center gap-2 self-start sm:self-auto">
+              <button onclick="openSrdSpellsModal()" class="px-3.5 py-2 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 font-semibold text-xs transition">✨ Lookup 5e Spells</button>
+              <button onclick="openEntityModal()" class="px-4 py-2 rounded-lg bg-gold hover:bg-goldhover text-obsidian font-semibold text-xs transition">+ New Entity</button>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-3">
+            <input type="text" value="${escapeHtml(wikiSearch)}" oninput="wikiSearch=this.value; renderApp()" placeholder="Search wiki..." class="flex-1 px-3 py-2 rounded-lg bg-slatecard border border-borderline text-xs text-parchment" />
+            <div class="flex flex-wrap gap-1.5">
+              ${types.map(t => `<button onclick="wikiFilter='${t}'; renderApp()" class="px-3 py-1.5 rounded-lg text-xs border transition ${wikiFilter === t ? 'bg-gold/20 border-gold text-gold font-semibold' : 'bg-slatecard border-borderline text-muted hover:text-parchment'}">${t}</button>`).join('')}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            ${filtered.map(e => `
+              <div onclick="openEntityDetailModal('${e.id}')" class="cursor-pointer bg-slatecard hover:bg-slatehover border border-borderline rounded-xl p-4 flex flex-col justify-between gap-3 transition">
+                <div>
+                  <div class="flex items-center justify-between gap-2 mb-1">
+                    <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-obsidian border border-borderline text-gold">${escapeHtml(e.type)}</span>
+                    ${e.isSecret ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-red-950/70 border border-red-500/40 text-red-300">GM Secret</span>` : ''}
+                  </div>
+                  <h3 class="font-serif text-lg font-bold text-parchment">${escapeHtml(e.name)}</h3>
+                  <p class="text-xs text-muted mt-1 line-clamp-3">${escapeHtml(e.summary || '')}</p>
+                </div>
+                <div class="flex flex-wrap gap-1">
+                  ${(e.tags || []).map(tag => `<span class="text-[10px] px-1.5 py-0.5 rounded bg-obsidian text-muted">#${escapeHtml(tag)}</span>`).join('')}
+                </div>
+              </div>
+            `).join('') || `<p class="text-xs text-muted italic col-span-full py-8 text-center">No matching entries.</p>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function openEntityDetailModal(id) {
+      const e = getCampaign().entities.find(x => x.id === id);
+      if (!e) return;
+      const attrs = (e.attrs || []).map(a => `
+        <div class="bg-obsidian border border-borderline rounded-lg p-2.5">
+          <div class="text-[10px] uppercase tracking-wider text-muted">${escapeHtml(a.key)}</div>
+          <div class="text-xs font-medium text-parchment mt-0.5">${escapeHtml(a.value)}</div>
+        </div>
+      `).join('');
+      showModal(`
+        <div class="px-5 py-4 bg-obsidian border-b border-borderline flex items-start justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-mono uppercase text-gold">${escapeHtml(e.type)}</span>
+              ${e.isSecret ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-red-950 text-red-300 border border-red-500/40">GM Secret</span>` : ''}
+            </div>
+            <h3 class="font-serif text-2xl font-bold text-parchment mt-0.5">${escapeHtml(e.name)}</h3>
+          </div>
+          <button onclick="closeModal()" class="text-muted hover:text-parchment text-lg">✕</button>
+        </div>
+        <div class="p-5 overflow-y-auto space-y-4 text-xs leading-relaxed">
+          ${e.summary ? `<p class="text-parchment/90 italic">${escapeHtml(e.summary)}</p>` : ''}
+          <div class="bg-obsidian/70 border border-borderline rounded-lg p-4 text-parchment/90">${formatMarkdownWithMentions(e.description || '')}</div>
+          ${attrs ? `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${attrs}</div>` : ''}
+        </div>
+        <div class="px-5 py-3 bg-obsidian border-t border-borderline flex justify-between gap-2">
+          <div class="flex gap-2">
+            <button onclick="printEntityHandout('${e.id}')" class="px-3.5 py-1.5 rounded-lg bg-slatecard hover:bg-slatehover border border-borderline text-parchment text-xs">🖨 Print Handout</button>
+            <button onclick="deleteEntity('${e.id}'); closeModal();" class="px-3 py-1.5 rounded-lg bg-red-950/60 hover:bg-red-900/60 border border-red-500/30 text-red-300 text-xs">Delete</button>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="openEntityModal('${e.id}')" class="px-4 py-1.5 rounded-lg bg-gold hover:bg-goldhover text-obsidian font-semibold text-xs">Edit Entry</button>
+            <button onclick="closeModal()" class="px-4 py-1.5 rounded-lg bg-slatecard border border-borderline text-xs">Close</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function openEntityModal(id = null) {
+      const camp = getCampaign();
+      const existing = id ? camp.entities.find(x => x.id === id) : null;
+      const e = existing || { type: 'NPC', name: '', summary: '', description: '', tags: [], isSecret: false, attrs: [] };
+      const attrsText = (e.attrs || []).map(a => `${a.key}: ${a.value}`).join('\n');
+      showModal(`
+        <form onsubmit="saveEntity(event, '${id || ''}')" class="flex flex-col max-h-[90vh]">
+          <div class="px-5 py-3.5 bg-obsidian border-b border-borderline flex items-center justify-between">
+            <h3 class="font-serif text-lg font-semibold text-parchment">${existing ? 'Edit Entity' : 'New Wiki Entity'}</h3>
+            <button type="button" onclick="closeModal()" class="text-muted hover:text-parchment">✕</button>
+          </div>
+          <div class="p-5 overflow-y-auto space-y-3 text-xs">
+            <div class="grid grid-cols-3 gap-2">
+              <input name="name" required value="${escapeHtml(e.name)}" placeholder="Entity Name" class="col-span-2 px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment" />
+              <select name="type" class="px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment">
+                ${['NPC', 'Location', 'Faction', 'Item', 'Deity'].map(t => `<option ${e.type === t ? 'selected' : ''}>${t}</option>`).join('')}
+              </select>
+            </div>
+            <input name="summary" value="${escapeHtml(e.summary)}" placeholder="One-line summary..." class="w-full px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment" />
+            <textarea name="description" rows="4" placeholder="Detailed lore (supports **bold**, *italic*, and @EntityName mentions)..." class="w-full px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment">${escapeHtml(e.description)}</textarea>
+            <input name="tags" value="${escapeHtml((e.tags || []).join(', '))}" placeholder="Tags (comma-separated, e.g. coast, ally)" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment" />
+            <div>
+              <label class="text-[10px] text-muted block mb-1">Custom Attributes (one per line as Key: Value)</label>
+              <textarea name="attrs" rows="2" placeholder="Population: 500&#10;Ruler: Captain Vane" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment font-mono">${escapeHtml(attrsText)}</textarea>
+            </div>
+            <label class="flex items-center gap-2 text-parchment cursor-pointer">
+              <input type="checkbox" name="isSecret" ${e.isSecret ? 'checked' : ''} class="accent-gold" />
+              <span>GM-Only Secret (hidden in Player View)</span>
+            </label>
+          </div>
+          <div class="px-5 py-3 bg-obsidian border-t border-borderline flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-3 py-1.5 rounded-lg bg-slatecard border border-borderline text-xs">Cancel</button>
+            <button type="submit" class="px-4 py-1.5 rounded-lg bg-gold text-obsidian font-semibold text-xs">Save Entity</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveEntity(ev, id) {
+      ev.preventDefault();
+      const f = ev.target;
+      const attrs = f.attrs.value.split('\n').map(l => {
+        const idx = l.indexOf(':');
+        if (idx === -1) return null;
+        return { key: l.slice(0, idx).trim(), value: l.slice(idx + 1).trim() };
+      }).filter(Boolean);
+      const data = {
+        id: id || uid('ent'),
+        type: f.type.value,
+        name: f.name.value.trim(),
+        summary: f.summary.value.trim(),
+        description: f.description.value.trim(),
+        tags: f.tags.value.split(',').map(t => t.trim()).filter(Boolean),
+        isSecret: f.isSecret.checked,
+        attrs,
+        links: []
+      };
+      const camp = getCampaign();
+      if (id) {
+        const idx = camp.entities.findIndex(x => x.id === id);
+        if (idx !== -1) {
+          data.links = camp.entities[idx].links || [];
+          camp.entities[idx] = data;
+        }
+      } else {
+        camp.entities.unshift(data);
+      }
+      saveState();
+      closeModal();
+      showToast(id ? `Updated "${data.name}"` : `Added "${data.name}"`, 'success');
+      renderApp();
+    }
+
+    function deleteEntity(id) {
+      const camp = getCampaign();
+      const idx = camp.entities.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      const removed = camp.entities[idx];
+      camp.entities.splice(idx, 1);
+      saveState();
+      showToast(`Deleted "${removed.name}"`, 'info', () => {
+        camp.entities.splice(Math.min(idx, camp.entities.length), 0, removed);
+        saveState();
+        renderApp();
+      });
+      renderApp();
+    }
+
+    // =========================================================================
+    // MODULE 3: QUESTS
+    // =========================================================================
+    function renderQuests() {
+      const camp = getCampaign();
+      const statusColors = {
+        Hook: 'border-sky-500/40 text-sky-300 bg-sky-950/50',
+        Active: 'border-gold/50 text-gold bg-gold/15',
+        Completed: 'border-emerald-500/40 text-emerald-300 bg-emerald-950/50',
+        Failed: 'border-red-500/40 text-red-300 bg-red-950/50'
+      };
+      return `
+        <div class="max-w-4xl mx-auto space-y-5">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h2 class="font-serif text-2xl font-bold text-parchment">Quests &amp; Plot Threads</h2>
+              <p class="text-xs text-muted mt-0.5">Track active hooks, rewards, and GM-only twists.</p>
+            </div>
+            <button onclick="openQuestModal()" class="px-4 py-2 rounded-lg bg-gold hover:bg-goldhover text-obsidian font-semibold text-xs transition">+ New Quest</button>
+          </div>
+          <div class="space-y-3">
+            ${camp.quests.map(q => `
+              <div class="bg-slatecard border border-borderline rounded-xl p-5 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="font-serif text-lg font-bold text-parchment">${escapeHtml(q.title)}</h3>
+                  <select onchange="updateQuestStatus('${q.id}', this.value)" class="text-xs px-2.5 py-1 rounded-lg border font-semibold bg-obsidian ${statusColors[q.status] || ''}">
+                    ${['Hook', 'Active', 'Completed', 'Failed'].map(st => `<option ${q.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+                  </select>
+                </div>
+                <p class="text-xs text-parchment/90">${escapeHtml(q.summary || '')}</p>
+                ${q.reward ? `<div class="text-xs text-gold"><span class="text-muted">Reward:</span> ${escapeHtml(q.reward)}</div>` : ''}
+                ${state.gmMode && q.gmNotes ? `<div class="p-2.5 rounded bg-red-950/30 border border-red-500/30 text-xs text-red-200"><strong class="uppercase text-[10px]">GM Twist:</strong> ${escapeHtml(q.gmNotes)}</div>` : ''}
+                <div class="flex justify-end gap-3 text-xs pt-1">
+                  <button onclick="openQuestModal('${q.id}')" class="text-muted hover:text-parchment">Edit</button>
+                  <button onclick="deleteQuest('${q.id}')" class="text-muted hover:text-red-400">Delete</button>
+                </div>
+              </div>
+            `).join('') || `<p class="text-xs text-muted italic text-center py-8">No quests yet.</p>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function updateQuestStatus(id, status) {
+      const q = getCampaign().quests.find(x => x.id === id);
+      if (q) { q.status = status; saveState(); renderApp(); }
+    }
+
+    function openQuestModal(id = null) {
+      const camp = getCampaign();
+      const q = (id ? camp.quests.find(x => x.id === id) : null) || { title: '', status: 'Active', summary: '', reward: '', gmNotes: '' };
+      showModal(`
+        <form onsubmit="saveQuest(event, '${id || ''}')" class="flex flex-col">
+          <div class="px-5 py-3.5 bg-obsidian border-b border-borderline flex items-center justify-between">
+            <h3 class="font-serif text-lg font-semibold text-parchment">${id ? 'Edit Quest' : 'New Quest'}</h3>
+            <button type="button" onclick="closeModal()" class="text-muted hover:text-parchment">✕</button>
+          </div>
+          <div class="p-5 space-y-3 text-xs">
+            <div class="grid grid-cols-3 gap-2">
+              <input name="title" required value="${escapeHtml(q.title)}" placeholder="Quest Title" class="col-span-2 px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment" />
+              <select name="status" class="px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment">
+                ${['Hook', 'Active', 'Completed', 'Failed'].map(st => `<option ${q.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+              </select>
+            </div>
+            <textarea name="summary" rows="3" placeholder="Summary..." class="w-full px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment">${escapeHtml(q.summary)}</textarea>
+            <input name="reward" value="${escapeHtml(q.reward)}" placeholder="Reward (e.g. 150 gp, favor)" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment" />
+            <textarea name="gmNotes" rows="2" placeholder="GM-only secret notes / twist..." class="w-full px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment">${escapeHtml(q.gmNotes)}</textarea>
+          </div>
+          <div class="px-5 py-3 bg-obsidian border-t border-borderline flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-3 py-1.5 rounded-lg bg-slatecard border border-borderline text-xs">Cancel</button>
+            <button type="submit" class="px-4 py-1.5 rounded-lg bg-gold text-obsidian font-semibold text-xs">Save Quest</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveQuest(ev, id) {
+      ev.preventDefault();
+      const f = ev.target;
+      const data = {
+        id: id || uid('q'),
+        title: f.title.value.trim(),
+        status: f.status.value,
+        summary: f.summary.value.trim(),
+        reward: f.reward.value.trim(),
+        gmNotes: f.gmNotes.value.trim(),
+        links: []
+      };
+      const camp = getCampaign();
+      if (id) {
+        const idx = camp.quests.findIndex(x => x.id === id);
+        if (idx !== -1) camp.quests[idx] = data;
+      } else camp.quests.unshift(data);
+      saveState();
+      closeModal();
+      renderApp();
+    }
+
+    function deleteQuest(id) {
+      const camp = getCampaign();
+      const idx = camp.quests.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      const removed = camp.quests[idx];
+      camp.quests.splice(idx, 1);
+      saveState();
+      showToast(`Deleted quest "${removed.title}"`, 'info', () => {
+        camp.quests.splice(Math.min(idx, camp.quests.length), 0, removed);
+        saveState();
+        renderApp();
+      });
+      renderApp();
+    }
+
+    // =========================================================================
+    // MODULE 4: SESSION LOGS
+    // =========================================================================
+    function renderSessions() {
+      const camp = getCampaign();
+      const sorted = [...camp.sessions].sort((a, b) => b.number - a.number);
+      return `
+        <div class="max-w-4xl mx-auto space-y-5">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h2 class="font-serif text-2xl font-bold text-parchment">Session Logs</h2>
+              <p class="text-xs text-muted mt-0.5">Chronological recaps, key decisions, loot, and GM prep notes.</p>
+            </div>
+            <button onclick="openSessionModal()" class="px-4 py-2 rounded-lg bg-gold hover:bg-goldhover text-obsidian font-semibold text-xs transition">+ Log Session</button>
+          </div>
+          <div class="space-y-4">
+            ${sorted.map(s => `
+              <article class="bg-slatecard border border-borderline rounded-xl p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span class="text-[10px] font-mono text-gold uppercase">Session #${s.number}</span>
+                    <h3 class="font-serif text-xl font-bold text-parchment">${escapeHtml(s.title)}</h3>
+                  </div>
+                  <div class="text-right text-[11px] font-mono text-muted">
+                    <div>${escapeHtml(s.inWorldDate || '')}</div>
+                    <div>${escapeHtml(s.realDate || '')}</div>
+                  </div>
+                </div>
+                <p class="text-xs text-parchment/90 leading-relaxed">${escapeHtml(s.recap || '')}</p>
+                ${s.decisions ? `<div class="text-xs"><strong class="text-gold">Decisions:</strong> ${escapeHtml(s.decisions)}</div>` : ''}
+                ${s.loot ? `<div class="text-xs"><strong class="text-gold">Loot:</strong> ${escapeHtml(s.loot)}</div>` : ''}
+                ${state.gmMode && s.gmNotes ? `<div class="p-2.5 rounded bg-obsidian border border-borderline text-xs text-muted"><strong class="text-parchment">GM Notes:</strong> ${escapeHtml(s.gmNotes)}</div>` : ''}
+                <div class="flex justify-end gap-3 pt-1 text-xs">
+                  <button onclick="printSessionHandout('${s.id}')" class="text-gold hover:underline">🖨 Handout</button>
+                  <button onclick="openSessionModal('${s.id}')" class="text-muted hover:text-parchment">Edit</button>
+                  <button onclick="deleteSession('${s.id}')" class="text-muted hover:text-red-400">Delete</button>
+                </div>
+              </article>
+            `).join('') || `<p class="text-xs text-muted italic text-center py-8">No sessions logged yet.</p>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function openSessionModal(id = null) {
+      const camp = getCampaign();
+      const nextNum = camp.sessions.length > 0 ? Math.max(...camp.sessions.map(s => Number(s.number) || 0)) + 1 : 1;
+      const s = (id ? camp.sessions.find(x => x.id === id) : null) || { number: nextNum, title: '', realDate: new Date().toISOString().slice(0, 10), inWorldDate: camp.inWorldDate || '', recap: '', decisions: '', loot: '', gmNotes: '' };
+      showModal(`
+        <form onsubmit="saveSession(event, '${id || ''}')" class="flex flex-col max-h-[90vh]">
+          <div class="px-5 py-3.5 bg-obsidian border-b border-borderline flex items-center justify-between">
+            <h3 class="font-serif text-lg font-semibold text-parchment">${id ? 'Edit Session' : 'Log New Session'}</h3>
+            <button type="button" onclick="closeModal()" class="text-muted hover:text-parchment">✕</button>
+          </div>
+          <div class="p-5 overflow-y-auto space-y-3 text-xs">
+            <div class="grid grid-cols-4 gap-2">
+              <input name="number" type="number" required value="${s.number}" class="px-3 py-2 rounded-lg bg-obsidian border border-borderline font-mono text-parchment" />
+              <input name="title" required value="${escapeHtml(s.title)}" placeholder="Session Title" class="col-span-3 px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input name="realDate" type="date" value="${escapeHtml(s.realDate)}" class="px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment" />
+              <input name="inWorldDate" value="${escapeHtml(s.inWorldDate)}" placeholder="In-world date" class="px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment" />
+            </div>
+            <textarea name="recap" rows="4" placeholder="Session recap..." class="w-full px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment">${escapeHtml(s.recap)}</textarea>
+            <input name="decisions" value="${escapeHtml(s.decisions)}" placeholder="Key decisions..." class="w-full px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment" />
+            <input name="loot" value="${escapeHtml(s.loot)}" placeholder="Loot gained..." class="w-full px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment" />
+            <textarea name="gmNotes" rows="2" placeholder="GM-only prep vs reality notes..." class="w-full px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment">${escapeHtml(s.gmNotes)}</textarea>
+          </div>
+          <div class="px-5 py-3 bg-obsidian border-t border-borderline flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-3 py-1.5 rounded-lg bg-slatecard border border-borderline text-xs">Cancel</button>
+            <button type="submit" class="px-4 py-1.5 rounded-lg bg-gold text-obsidian font-semibold text-xs">Save Session</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveSession(ev, id) {
+      ev.preventDefault();
+      const f = ev.target;
+      const data = {
+        id: id || uid('ses'),
+        number: parseInt(f.number.value, 10) || 1,
+        title: f.title.value.trim(),
+        realDate: f.realDate.value,
+        inWorldDate: f.inWorldDate.value.trim(),
+        recap: f.recap.value.trim(),
+        decisions: f.decisions.value.trim(),
+        loot: f.loot.value.trim(),
+        gmNotes: f.gmNotes.value.trim()
+      };
+      const camp = getCampaign();
+      if (id) {
+        const idx = camp.sessions.findIndex(x => x.id === id);
+        if (idx !== -1) camp.sessions[idx] = data;
+      } else camp.sessions.push(data);
+      saveState();
+      closeModal();
+      renderApp();
+    }
+
+    function deleteSession(id) {
+      const camp = getCampaign();
+      const idx = camp.sessions.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      const removed = camp.sessions[idx];
+      camp.sessions.splice(idx, 1);
+      saveState();
+      showToast(`Deleted Session #${removed.number}`, 'info', () => {
+        camp.sessions.splice(Math.min(idx, camp.sessions.length), 0, removed);
+        saveState();
+        renderApp();
+      });
+      renderApp();
+    }
+
+    // =========================================================================
+    // MODULE 5: PARTY & CHARACTERS
+    // =========================================================================
+    function renderParty() {
+      const camp = getCampaign();
+      return `
+        <div class="max-w-5xl mx-auto space-y-5">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h2 class="font-serif text-2xl font-bold text-parchment">Party &amp; Characters</h2>
+              <p class="text-xs text-muted mt-0.5">System-agnostic stat blocks for any TTRPG.</p>
+            </div>
+            <button onclick="openPartyModal()" class="px-4 py-2 rounded-lg bg-gold hover:bg-goldhover text-obsidian font-semibold text-xs transition">+ Add Character</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            ${camp.party.map(pc => `
+              <div class="bg-slatecard border border-borderline rounded-xl p-5 space-y-3">
+                <div class="flex items-start justify-between">
+                  <div>
+                    <h3 class="font-serif text-lg font-bold text-parchment">${escapeHtml(pc.name)}</h3>
+                    <div class="text-xs text-gold">${escapeHtml(pc.role || 'Adventurer')} • <span class="text-muted">${escapeHtml(pc.player || '')}</span></div>
+                  </div>
+                  <div class="flex gap-2 text-xs">
+                    <button onclick="openPartyModal('${pc.id}')" class="text-muted hover:text-parchment">Edit</button>
+                    <button onclick="deletePartyMember('${pc.id}')" class="text-muted hover:text-red-400">✕</button>
+                  </div>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                  ${(pc.stats || []).map(st => `
+                    <div class="bg-obsidian border border-borderline rounded-lg p-2 text-center">
+                      <div class="text-[9px] font-mono uppercase text-muted">${escapeHtml(st.key)}</div>
+                      <div class="text-sm font-mono font-semibold text-parchment">${escapeHtml(st.value)}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            `).join('') || `<p class="text-xs text-muted italic col-span-full py-8 text-center">No party members added yet.</p>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function openPartyModal(id = null) {
+      const camp = getCampaign();
+      const pc = (id ? camp.party.find(x => x.id === id) : null) || { name: '', player: '', role: '', stats: [{ key: 'HP', value: '20/20' }, { key: 'AC', value: '14' }, { key: 'PP', value: '12' }] };
+      const statsText = (pc.stats || []).map(s => `${s.key}: ${s.value}`).join('\n');
+      showModal(`
+        <form onsubmit="savePartyMember(event, '${id || ''}')" class="flex flex-col">
+          <div class="px-5 py-3.5 bg-obsidian border-b border-borderline flex items-center justify-between">
+            <h3 class="font-serif text-lg font-semibold text-parchment">${id ? 'Edit Character' : 'Add Character'}</h3>
+            <button type="button" onclick="closeModal()" class="text-muted hover:text-parchment">✕</button>
+          </div>
+          <div class="p-5 space-y-3 text-xs">
+            <input name="name" required value="${escapeHtml(pc.name)}" placeholder="Character Name" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment" />
+            <div class="grid grid-cols-2 gap-2">
+              <input name="player" value="${escapeHtml(pc.player)}" placeholder="Player Name" class="px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment" />
+              <input name="role" value="${escapeHtml(pc.role)}" placeholder="Class / Role (e.g. Rogue 4)" class="px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment" />
+            </div>
+            <div>
+              <label class="text-[10px] text-muted block mb-1">Stats (one per line as Key: Value)</label>
+              <textarea name="stats" rows="4" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-borderline font-mono text-parchment">${escapeHtml(statsText)}</textarea>
+            </div>
+          </div>
+          <div class="px-5 py-3 bg-obsidian border-t border-borderline flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-3 py-1.5 rounded-lg bg-slatecard border border-borderline text-xs">Cancel</button>
+            <button type="submit" class="px-4 py-1.5 rounded-lg bg-gold text-obsidian font-semibold text-xs">Save</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function savePartyMember(ev, id) {
+      ev.preventDefault();
+      const f = ev.target;
+      const stats = f.stats.value.split('\n').map(l => {
+        const idx = l.indexOf(':');
+        if (idx === -1) return null;
+        return { key: l.slice(0, idx).trim(), value: l.slice(idx + 1).trim() };
+      }).filter(Boolean);
+      const data = { id: id || uid('pc'), name: f.name.value.trim(), player: f.player.value.trim(), role: f.role.value.trim(), stats };
+      const camp = getCampaign();
+      if (id) {
+        const idx = camp.party.findIndex(x => x.id === id);
+        if (idx !== -1) camp.party[idx] = data;
+      } else camp.party.push(data);
+      saveState();
+      closeModal();
+      renderApp();
+    }
+
+    function deletePartyMember(id) {
+      const camp = getCampaign();
+      const idx = camp.party.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      const removed = camp.party[idx];
+      camp.party.splice(idx, 1);
+      saveState();
+      showToast(`Removed "${removed.name}"`, 'info', () => {
+        camp.party.splice(Math.min(idx, camp.party.length), 0, removed);
+        saveState();
+        renderApp();
+      });
+      renderApp();
+    }
+
+    // =========================================================================
+    // MODULE 6: COMBAT TRACKER
+    // =========================================================================
+    function renderCombat() {
+      const camp = getCampaign();
+      const cbt = camp.combat;
+      const list = [...cbt.combatants].sort((a, b) => b.init - a.init);
+
+      return `
+        <div class="max-w-5xl mx-auto space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="font-serif text-2xl font-bold text-parchment">Combat Tracker</h2>
+              <p class="text-xs text-muted mt-0.5">Automatic initiative sorting, HP controls, rounds, and conditions.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="px-3 py-1.5 rounded-lg bg-slatecard border border-borderline text-xs font-mono">
+                Round <span class="text-gold font-bold text-sm ml-1">${cbt.round}</span>
+              </div>
+              <button onclick="addPartyToCombat()" class="px-3 py-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-semibold text-xs transition">+ Add Party</button>
+              <button onclick="nextCombatTurn()" class="px-3.5 py-2 rounded-lg bg-gold hover:bg-goldhover text-obsidian font-semibold text-xs transition">Next Turn →</button>
+              <button onclick="resetCombat()" class="px-3 py-2 rounded-lg bg-charcoal hover:bg-slatehover border border-borderline text-xs text-muted hover:text-parchment transition">Reset Round</button>
+            </div>
+          </div>
+
+          <form onsubmit="addCombatant(event)" class="bg-slatecard border border-borderline rounded-xl p-4 grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs">
+            <input name="name" required placeholder="Combatant Name" class="col-span-2 px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment" />
+            <input name="init" type="number" placeholder="Init" required class="px-3 py-2 rounded-lg bg-obsidian border border-borderline font-mono text-parchment" />
+            <input name="hp" type="number" placeholder="HP" required class="px-3 py-2 rounded-lg bg-obsidian border border-borderline font-mono text-parchment" />
+            <input name="ac" type="number" placeholder="AC" value="12" class="px-3 py-2 rounded-lg bg-obsidian border border-borderline font-mono text-parchment" />
+            <button type="submit" class="px-3 py-2 rounded-lg bg-gold text-obsidian font-semibold">+ Add</button>
+          </form>
+
+          <div class="space-y-2.5">
+            ${list.length === 0 ? `<p class="text-xs text-muted italic text-center py-8">No combatants yet. Add your party or spawn monsters from the Bestiary!</p>` : list.map((c, idx) => {
+              const active = idx === (cbt.turnIndex % list.length);
+              return `
+                <div class="bg-slatecard border ${active ? 'border-gold shadow-lg shadow-gold/10' : 'border-borderline'} rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-lg bg-obsidian border border-borderline flex items-center justify-center font-mono font-bold text-gold">${c.init}</div>
+                    <div>
+                      <div class="flex items-center gap-2">
+                        <span class="font-serif font-semibold text-base text-parchment">${escapeHtml(c.name)}</span>
+                        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded ${c.type === 'PC' ? 'bg-emerald-950 text-emerald-300' : 'bg-red-950 text-red-300'}">${escapeHtml(c.type || 'FOE')}</span>
+                      </div>
+                      <div class="text-[11px] font-mono text-muted">AC ${c.ac}</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button onclick="adjustCombatHp('${c.id}', -5)" class="px-2 py-1 rounded bg-red-950/60 hover:bg-red-900/60 text-red-200 text-xs font-mono">-5</button>
+                    <button onclick="adjustCombatHp('${c.id}', -1)" class="px-2 py-1 rounded bg-obsidian hover:bg-slatehover border border-borderline text-xs font-mono">-1</button>
+                    <span class="px-2.5 py-1 rounded bg-obsidian border border-borderline font-mono text-xs min-w-[68px] text-center ${c.hp <= 0 ? 'text-red-400 line-through' : 'text-parchment'}">${c.hp}/${c.maxHp}</span>
+                    <button onclick="adjustCombatHp('${c.id}', 1)" class="px-2 py-1 rounded bg-obsidian hover:bg-slatehover border border-borderline text-xs font-mono">+1</button>
+                    <button onclick="adjustCombatHp('${c.id}', 5)" class="px-2 py-1 rounded bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-200 text-xs font-mono">+5</button>
+                    <button onclick="removeCombatant('${c.id}')" class="ml-2 text-muted hover:text-red-400 text-sm">✕</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function addCombatant(ev) {
+      ev.preventDefault();
+      const f = ev.target;
+      const hp = parseInt(f.hp.value, 10) || 10;
+      getCampaign().combat.combatants.push({
+        id: uid('cbt'),
+        name: f.name.value.trim(),
+        init: parseInt(f.init.value, 10) || 0,
+        hp, maxHp: hp,
+        ac: parseInt(f.ac.value, 10) || 10,
+        type: 'FOE',
+        conditions: []
+      });
+      saveState();
+      renderApp();
+    }
+
+    function adjustCombatHp(id, delta) {
+      const c = getCampaign().combat.combatants.find(x => x.id === id);
+      if (c) {
+        c.hp = Math.max(0, Math.min(c.maxHp + 50, c.hp + delta));
+        saveState();
+        renderApp();
+      }
+    }
+
+    function nextCombatTurn() {
+      const cbt = getCampaign().combat;
+      if (cbt.combatants.length === 0) return;
+      cbt.turnIndex++;
+      if (cbt.turnIndex >= cbt.combatants.length) {
+        cbt.turnIndex = 0;
+        cbt.round++;
+      }
+      saveState();
+      renderApp();
+    }
+
+    function resetCombat() {
+      const cbt = getCampaign().combat;
+      cbt.round = 1;
+      cbt.turnIndex = 0;
+      saveState();
+      renderApp();
+    }
+
+    function removeCombatant(id) {
+      const camp = getCampaign();
+      camp.combat.combatants = camp.combat.combatants.filter(x => x.id !== id);
+      saveState();
+      renderApp();
+    }
+
+    function addPartyToCombat() {
+      const camp = getCampaign();
+      let added = 0;
+      camp.party.forEach(pc => {
+        if (camp.combat.combatants.some(c => c.name.toLowerCase() === pc.name.toLowerCase())) return;
+        const hpStat = (pc.stats || []).find(s => s.key.toUpperCase() === 'HP');
+        const acStat = (pc.stats || []).find(s => s.key.toUpperCase() === 'AC' || s.key.toUpperCase() === 'DEFENSE');
+        let hp = 20, maxHp = 20;
+        if (hpStat) {
+          const parts = String(hpStat.value).split('/');
+          hp = parseInt(parts[0], 10) || 20;
+          maxHp = parseInt(parts[1] || parts[0], 10) || hp;
+        }
+        camp.combat.combatants.push({
+          id: uid('cbt'),
+          name: pc.name,
+          init: Math.floor(Math.random() * 20) + 1,
+          hp, maxHp,
+          ac: acStat ? (parseInt(acStat.value, 10) || 12) : 12,
+          type: 'PC',
+          conditions: []
+        });
+        added++;
+      });
+      camp.combat.combatants.sort((a, b) => b.init - a.init);
+      saveState();
+      showToast(added > 0 ? `Added ${added} party member${added === 1 ? '' : 's'} to combat!` : 'Party already in combat.', added > 0 ? 'success' : 'info');
+      renderApp();
+    }
+
+    // =========================================================================
+    // MODULE 7: BESTIARY (+ SRD SEARCH & BULK JSON IMPORT)
+    // =========================================================================
+    function renderBestiary() {
+      const camp = getCampaign();
+      return `
+        <div class="max-w-5xl mx-auto space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="font-serif text-2xl font-bold text-parchment">Bestiary</h2>
+              <p class="text-xs text-muted mt-0.5">Reusable monster templates with one-click combat spawning.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="openSrdMonstersModal()" class="px-3.5 py-2 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 font-semibold text-xs transition">🔎 Search 5e SRD</button>
+              <label class="px-3.5 py-2 rounded-lg bg-slatecard hover:bg-slatehover border border-borderline text-parchment text-xs font-medium cursor-pointer transition">
+                ⬆ Import JSON
+                <input type="file" accept=".json" onchange="importMonstersJson(event)" class="hidden" />
+              </label>
+              <button onclick="openBestiaryModal()" class="px-4 py-2 rounded-lg bg-gold hover:bg-goldhover text-obsidian font-semibold text-xs transition">+ New Template</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            ${(camp.bestiary || []).map(b => `
+              <div class="bg-slatecard border border-borderline rounded-xl p-5 flex flex-col justify-between gap-4">
+                <div class="space-y-2">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 class="font-serif text-lg font-bold text-parchment">${escapeHtml(b.name)}</h3>
+                      <span class="text-[11px] font-mono text-gold">CR / Tier ${escapeHtml(b.cr)}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <button onclick="openBestiaryModal('${b.id}')" class="text-xs text-muted hover:text-parchment">Edit</button>
+                      <button onclick="deleteBestiary('${b.id}')" class="text-xs text-muted hover:text-red-400">✕</button>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-3 gap-2 text-center font-mono text-xs">
+                    <div class="bg-obsidian border border-borderline rounded p-1.5"><span class="text-[9px] text-muted block">HP</span>${b.hp}</div>
+                    <div class="bg-obsidian border border-borderline rounded p-1.5"><span class="text-[9px] text-muted block">AC</span>${b.ac}</div>
+                    <div class="bg-obsidian border border-borderline rounded p-1.5"><span class="text-[9px] text-muted block">INIT</span>${b.initBonus >= 0 ? '+' : ''}${b.initBonus}</div>
+                  </div>
+                  ${b.stats ? `
+                    <div class="grid grid-cols-6 gap-1 text-center font-mono text-[10px]">
+                      ${['str', 'dex', 'con', 'int', 'wis', 'cha'].map(k => b.stats[k] !== undefined && b.stats[k] !== '' ? `<div class="bg-obsidian/70 border border-borderline/60 rounded py-0.5"><span class="text-[8px] text-muted uppercase block">${k}</span>${b.stats[k]}</div>` : '').join('')}
+                    </div>
+                  ` : ''}
+                  ${b.traits ? `<p class="text-[11px] text-parchment/80"><span class="text-gold font-semibold">Traits:</span> ${escapeHtml(b.traits)}</p>` : ''}
+                  <p class="text-xs text-muted">${escapeHtml(b.notes || '')}</p>
+                </div>
+                <div class="flex items-center gap-2 pt-2 border-t border-borderline">
+                  <input id="spawn-qty-${b.id}" type="number" min="1" max="12" value="1" class="w-14 px-2 py-1.5 rounded bg-obsidian border border-borderline text-xs font-mono text-center text-parchment" />
+                  <button onclick="spawnFromBestiary('${b.id}')" class="flex-1 py-1.5 rounded-lg bg-gold/20 hover:bg-gold/30 border border-gold/40 text-gold font-semibold text-xs transition">Spawn into Combat</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function openBestiaryModal(id = null) {
+      const camp = getCampaign();
+      const existing = id ? camp.bestiary.find(x => x.id === id) : null;
+      const b = existing || { name: '', cr: '1', hp: 20, ac: 13, initBonus: 1, notes: '', traits: '', stats: {} };
+      const st = b.stats || {};
+      showModal(`
+        <form onsubmit="saveBestiary(event, '${id || ''}')" class="flex flex-col max-h-[90vh]">
+          <div class="px-5 py-3.5 bg-obsidian border-b border-borderline flex items-center justify-between">
+            <h3 class="font-serif text-lg font-semibold text-parchment">${existing ? 'Edit Monster Template' : 'New Bestiary Template'}</h3>
+            <button type="button" onclick="closeModal()" class="text-muted hover:text-parchment">✕</button>
+          </div>
+          <div class="p-5 overflow-y-auto space-y-3 text-xs">
+            <div class="grid grid-cols-3 gap-2">
+              <input name="name" required value="${escapeHtml(b.name)}" placeholder="Monster Name" class="col-span-2 px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment" />
+              <input name="cr" value="${escapeHtml(b.cr)}" placeholder="CR (e.g. 1/2)" class="px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment font-mono" />
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div><label class="text-[10px] text-muted block mb-0.5">HP</label><input name="hp" type="number" required value="${b.hp}" class="w-full px-3 py-1.5 rounded-lg bg-obsidian border border-borderline text-parchment font-mono" /></div>
+              <div><label class="text-[10px] text-muted block mb-0.5">AC</label><input name="ac" type="number" required value="${b.ac}" class="w-full px-3 py-1.5 rounded-lg bg-obsidian border border-borderline text-parchment font-mono" /></div>
+              <div><label class="text-[10px] text-muted block mb-0.5">Init Bonus</label><input name="initBonus" type="number" value="${b.initBonus}" class="w-full px-3 py-1.5 rounded-lg bg-obsidian border border-borderline text-parchment font-mono" /></div>
+            </div>
+            <div>
+              <label class="text-[10px] text-muted uppercase tracking-wider font-semibold block mb-1">Ability Scores (Optional)</label>
+              <div class="grid grid-cols-6 gap-1.5 font-mono">
+                ${['str', 'dex', 'con', 'int', 'wis', 'cha'].map(k => `
+                  <div>
+                    <span class="text-[9px] text-muted uppercase block text-center">${k}</span>
+                    <input name="stat_${k}" type="number" value="${st[k] ?? ''}" placeholder="10" class="w-full px-1 py-1 rounded bg-obsidian border border-borderline text-center text-parchment" />
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+            <div>
+              <label class="text-[10px] text-muted block mb-0.5">Special Traits (Optional)</label>
+              <input name="traits" value="${escapeHtml(b.traits || '')}" placeholder="e.g. Pack Tactics, Keen Smell" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment" />
+            </div>
+            <div>
+              <label class="text-[10px] text-muted block mb-0.5">Attacks &amp; Actions</label>
+              <textarea name="notes" rows="3" placeholder="Attacks & abilities..." class="w-full px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment">${escapeHtml(b.notes || '')}</textarea>
+            </div>
+          </div>
+          <div class="px-5 py-3 bg-obsidian border-t border-borderline flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-3 py-1.5 rounded-lg bg-slatecard border border-borderline text-xs">Cancel</button>
+            <button type="submit" class="px-4 py-1.5 rounded-lg bg-gold text-obsidian font-semibold text-xs">Save</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveBestiary(ev, id) {
+      ev.preventDefault();
+      const f = ev.target;
+      const stats = {};
+      ['str', 'dex', 'con', 'int', 'wis', 'cha'].forEach(k => {
+        const val = f[`stat_${k}`]?.value.trim();
+        if (val !== '') stats[k] = Number(val);
+      });
+      const data = {
+        id: id || uid('bst'),
+        name: f.name.value.trim(),
+        cr: f.cr.value.trim() || '1',
+        hp: parseInt(f.hp.value, 10) || 10,
+        ac: parseInt(f.ac.value, 10) || 10,
+        initBonus: parseInt(f.initBonus.value, 10) || 0,
+        stats: Object.keys(stats).length > 0 ? stats : null,
+        traits: f.traits.value.trim(),
+        notes: f.notes.value.trim()
+      };
+      const camp = getCampaign();
+      if (id) {
+        const idx = camp.bestiary.findIndex(x => x.id === id);
+        if (idx !== -1) camp.bestiary[idx] = data;
+      } else camp.bestiary.push(data);
+      saveState();
+      closeModal();
+      showToast(id ? `Updated "${data.name}"` : `Added "${data.name}"`, 'success');
+      renderApp();
+    }
+
+    function deleteBestiary(id) {
+      const camp = getCampaign();
+      const idx = camp.bestiary.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      const removed = camp.bestiary[idx];
+      camp.bestiary.splice(idx, 1);
+      saveState();
+      showToast(`Deleted "${removed.name}"`, 'info', () => {
+        camp.bestiary.splice(Math.min(idx, camp.bestiary.length), 0, removed);
+        saveState();
+        renderApp();
+      });
+      renderApp();
+    }
+
+    function spawnFromBestiary(id) {
+      const camp = getCampaign();
+      const b = camp.bestiary.find(x => x.id === id);
+      if (!b) return;
+      const qty = Math.max(1, Math.min(12, parseInt(document.getElementById(`spawn-qty-${id}`)?.value, 10) || 1));
+      for (let i = 1; i <= qty; i++) {
+        camp.combat.combatants.push({
+          id: uid('cbt'),
+          name: qty > 1 ? `${b.name} ${i}` : b.name,
+          init: Math.floor(Math.random() * 20) + 1 + (b.initBonus || 0),
+          hp: b.hp, maxHp: b.hp, ac: b.ac, type: 'FOE', conditions: []
+        });
+      }
+      saveState();
+      showToast(`Spawned ${qty}× ${b.name} into Combat!`, 'success');
+      setTab('combat');
+    }
+
+    async function openSrdMonstersModal() {
+      showModal(`
+        <div class="flex flex-col max-h-[85vh]">
+          <div class="px-5 py-3.5 bg-obsidian border-b border-borderline flex items-center justify-between">
+            <div><h3 class="font-serif text-lg font-semibold text-parchment">D&amp;D 5e SRD Monsters</h3><p class="text-[11px] text-muted">Live Creative Commons lookup via dnd5eapi.co</p></div>
+            <button type="button" onclick="closeModal()" class="text-muted hover:text-parchment">✕</button>
+          </div>
+          <div class="p-4 border-b border-borderline bg-charcoal">
+            <input id="srd-mon-input" type="text" placeholder="Search monster (e.g. Goblin, Owlbear, Red Dragon)..." oninput="filterSrdMonsters(this.value)" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-borderline text-sm text-parchment" />
+          </div>
+          <div id="srd-mon-list" class="p-4 overflow-y-auto space-y-2 flex-1 min-h-[220px] text-xs"><p class="text-muted text-center py-6">Loading SRD monsters...</p></div>
+        </div>
+      `);
+      if (!srdMonstersIndex) {
+        try {
+          const res = await fetch('https://www.dnd5eapi.co/api/monsters');
+          const data = await res.json();
+          srdMonstersIndex = Array.isArray(data.results) ? data.results : [];
+        } catch (err) {
+          const box = document.getElementById('srd-mon-list');
+          if (box) box.innerHTML = `<p class="text-red-300 text-center py-6">Could not reach dnd5eapi.co.</p>`;
+          return;
+        }
+      }
+      filterSrdMonsters('');
+    }
+
+    function filterSrdMonsters(q) {
+      const box = document.getElementById('srd-mon-list');
+      if (!box || !srdMonstersIndex) return;
+      const query = (q || '').trim().toLowerCase();
+      const matches = srdMonstersIndex.filter(m => !query || m.name.toLowerCase().includes(query)).slice(0, 40);
+      box.innerHTML = matches.map(m => `
+        <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-obsidian border border-borderline">
+          <span class="text-parchment font-medium">${escapeHtml(m.name)}</span>
+          <button onclick="importSrdMonster('${escapeHtml(m.index)}', this)" class="px-3 py-1 rounded bg-gold/20 hover:bg-gold/35 border border-gold/40 text-gold font-semibold text-[11px]">+ Import</button>
+        </div>
+      `).join('') || `<p class="text-muted text-center py-4">No matching monsters.</p>`;
+    }
+
+    async function importSrdMonster(index, btn) {
+      if (btn) { btn.disabled = true; btn.textContent = 'Importing...'; }
+      try {
+        const res = await fetch(`https://www.dnd5eapi.co/api/monsters/${encodeURIComponent(index)}`);
+        const m = await res.json();
+        const acVal = Array.isArray(m.armor_class) ? (m.armor_class[0]?.value ?? 10) : (m.armor_class ?? 10);
+        const dexMod = Math.floor(((m.dexterity || 10) - 10) / 2);
+        const traits = (m.special_abilities || []).map(a => a.name).join(', ');
+        const actions = (m.actions || []).map(a => a.name).join(', ');
+        getCampaign().bestiary.unshift({
+          id: uid('bst'),
+          name: m.name,
+          cr: String(m.challenge_rating ?? '0'),
+          hp: Number(m.hit_points) || 10,
+          ac: Number(acVal) || 10,
+          initBonus: dexMod,
+          stats: { str: m.strength, dex: m.dexterity, con: m.constitution, int: m.intelligence, wis: m.wisdom, cha: m.charisma },
+          traits,
+          notes: `${m.size || ''} ${m.type || ''}${actions ? ` • Actions: ${actions}` : ''}`
+        });
+        saveState();
+        showToast(`Imported "${m.name}" to Bestiary!`, 'success');
+        if (btn) btn.textContent = 'Imported ✓';
+        renderApp();
+      } catch (e) {
+        showToast('Failed to import monster.', 'error');
+      }
+    }
+
+    function importMonstersJson(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.monsters) ? parsed.monsters : []);
+          if (list.length === 0) { showToast('No monsters array found in JSON.', 'error'); return; }
+          const camp = getCampaign();
+          list.forEach(m => {
+            if (!m.name) return;
+            camp.bestiary.push({
+              id: uid('bst'),
+              name: String(m.name),
+              cr: String(m.cr ?? '1'),
+              hp: parseInt(m.hp, 10) || 10,
+              ac: parseInt(m.ac, 10) || 10,
+              initBonus: parseInt(m.initBonus, 10) || 0,
+              stats: m.stats || null,
+              traits: m.traits || '',
+              notes: m.notes || ''
+            });
+          });
+          saveState();
+          showToast(`Imported ${list.length} monster${list.length === 1 ? '' : 's'}!`, 'success');
+          renderApp();
+        } catch (err) {
+          showToast('Invalid JSON file.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      ev.target.value = '';
+    }
+
+    // =========================================================================
+    // MODULE 8: LOOT & ECONOMY
+    // =========================================================================
+    function renderLoot() {
+      const camp = getCampaign();
+      const econ = camp.economy;
+      const owners = ['Party Stash', ...camp.party.map(p => p.name)];
+      return `
+        <div class="max-w-5xl mx-auto space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="font-serif text-2xl font-bold text-parchment">Loot &amp; Economy</h2>
+              <p class="text-xs text-muted mt-0.5">Customizable currencies and shared party inventory.</p>
+            </div>
+            <div class="flex items-center gap-2 self-start sm:self-auto">
+              <button onclick="openSrdMagicItemsModal()" class="px-3.5 py-2 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 font-semibold text-xs transition">🔎 5e Magic Items</button>
+              <button onclick="openInventoryItemModal()" class="px-4 py-2 rounded-lg bg-gold hover:bg-goldhover text-obsidian font-semibold text-xs transition">+ Add Item</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3">
+            ${Object.entries(econ.currencies).map(([curr, amt]) => `
+              <div class="bg-slatecard border border-borderline rounded-xl p-4 flex items-center justify-between">
+                <div>
+                  <div class="text-[10px] font-mono uppercase text-gold">${escapeHtml(curr)}</div>
+                  <div class="font-serif text-2xl font-bold text-parchment">${amt}</div>
+                </div>
+                <div class="flex gap-1">
+                  <button onclick="adjustCurrency('${curr}', -10)" class="px-2 py-1 rounded bg-obsidian border border-borderline text-xs font-mono">-10</button>
+                  <button onclick="adjustCurrency('${curr}', 10)" class="px-2 py-1 rounded bg-obsidian border border-borderline text-xs font-mono">+10</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="bg-slatecard border border-borderline rounded-xl overflow-hidden">
+            <table class="w-full text-xs">
+              <thead class="bg-obsidian border-b border-borderline text-muted uppercase text-[10px] tracking-wider">
+                <tr>
+                  <th class="text-left p-3">Item</th>
+                  <th class="text-center p-3">Qty</th>
+                  <th class="text-left p-3">Value</th>
+                  <th class="text-left p-3">Carrier</th>
+                  <th class="text-right p-3">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-borderline">
+                ${(econ.items || []).map(it => `
+                  <tr>
+                    <td class="p-3">
+                      <div class="font-semibold text-parchment">${escapeHtml(it.name)}</div>
+                      ${it.description ? `<div class="text-[11px] text-muted">${escapeHtml(it.description)}</div>` : ''}
+                    </td>
+                    <td class="p-3 text-center font-mono">${it.qty}</td>
+                    <td class="p-3 text-gold font-mono">${escapeHtml(it.value || '-')}</td>
+                    <td class="p-3">
+                      <select onchange="transferItem('${it.id}', this.value)" class="px-2 py-1 rounded bg-obsidian border border-borderline text-xs text-parchment">
+                        ${owners.map(o => `<option ${it.owner === o ? 'selected' : ''}>${escapeHtml(o)}</option>`).join('')}
+                      </select>
+                    </td>
+                    <td class="p-3 text-right">
+                      <button onclick="deleteInventoryItem('${it.id}')" class="text-muted hover:text-red-400">Delete</button>
+                    </td>
+                  </tr>
+                `).join('') || `<tr><td colspan="5" class="p-6 text-center text-muted italic">No items in party inventory.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function adjustCurrency(curr, delta) {
+      const c = getCampaign().economy.currencies;
+      c[curr] = Math.max(0, (c[curr] || 0) + delta);
+      saveState();
+      renderApp();
+    }
+
+    function transferItem(id, owner) {
+      const it = getCampaign().economy.items.find(x => x.id === id);
+      if (it) { it.owner = owner; saveState(); showToast(`Assigned "${it.name}" to ${owner}`); }
+    }
+
+    function deleteInventoryItem(id) {
+      const econ = getCampaign().economy;
+      econ.items = econ.items.filter(x => x.id !== id);
+      saveState();
+      renderApp();
+    }
+
+    function openInventoryItemModal() {
+      const owners = ['Party Stash', ...getCampaign().party.map(p => p.name)];
+      showModal(`
+        <form onsubmit="saveInventoryItem(event)" class="flex flex-col">
+          <div class="px-5 py-3.5 bg-obsidian border-b border-borderline flex items-center justify-between">
+            <h3 class="font-serif text-lg font-semibold text-parchment">Add Loot Item</h3>
+            <button type="button" onclick="closeModal()" class="text-muted hover:text-parchment">✕</button>
+          </div>
+          <div class="p-5 space-y-3 text-xs">
+            <input name="name" required placeholder="Item Name" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment" />
+            <div class="grid grid-cols-3 gap-2">
+              <input name="qty" type="number" min="1" value="1" class="px-3 py-2 rounded-lg bg-obsidian border border-borderline font-mono text-parchment" />
+              <input name="value" placeholder="Value (e.g. 50 gp)" class="px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment" />
+              <select name="owner" class="px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment">
+                ${owners.map(o => `<option>${escapeHtml(o)}</option>`).join('')}
+              </select>
+            </div>
+            <textarea name="description" rows="2" placeholder="Description..." class="w-full px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment"></textarea>
+          </div>
+          <div class="px-5 py-3 bg-obsidian border-t border-borderline flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-3 py-1.5 rounded-lg bg-slatecard border border-borderline text-xs">Cancel</button>
+            <button type="submit" class="px-4 py-1.5 rounded-lg bg-gold text-obsidian font-semibold text-xs">Add Item</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveInventoryItem(ev) {
+      ev.preventDefault();
+      const f = ev.target;
+      getCampaign().economy.items.unshift({
+        id: uid('inv'),
+        name: f.name.value.trim(),
+        qty: parseInt(f.qty.value, 10) || 1,
+        value: f.value.value.trim(),
+        owner: f.owner.value,
+        description: f.description.value.trim()
+      });
+      saveState();
+      closeModal();
+      renderApp();
+    }
+
+    // =========================================================================
+    // MODULE 9: CALENDAR & TIMELINE
+    // =========================================================================
+    function renderCalendar() {
+      const camp = getCampaign();
+      const cal = camp.calendar;
+      const month = cal.months[cal.currentMonthIndex % cal.months.length];
+      const dayEvents = (cal.events || []).filter(e => e.monthIndex === cal.currentMonthIndex);
+      return `
+        <div class="max-w-5xl mx-auto space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-serif text-2xl font-bold text-parchment">${escapeHtml(month.name)}, ${cal.year}</h2>
+              <p class="text-xs text-gold mt-0.5">🌙 Moon Phase: ${escapeHtml(month.moon)}</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="shiftMonth(-1)" class="px-3 py-1.5 rounded-lg bg-slatecard border border-borderline text-xs">← Prev</button>
+              <button onclick="shiftMonth(1)" class="px-3 py-1.5 rounded-lg bg-slatecard border border-borderline text-xs">Next →</button>
+              <button onclick="openCalendarEventModal()" class="px-3.5 py-1.5 rounded-lg bg-gold text-obsidian font-semibold text-xs">+ Add Event</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-5 sm:grid-cols-6 gap-2">
+            ${Array.from({ length: month.days }, (_, i) => i + 1).map(day => {
+              const isToday = day === cal.currentDay;
+              const evs = dayEvents.filter(e => e.day === day);
+              return `
+                <button onclick="setCalendarDay(${day})" class="min-h-[72px] p-2 rounded-lg border text-left transition ${isToday ? 'bg-gold/15 border-gold' : 'bg-slatecard hover:bg-slatehover border-borderline'}">
+                  <div class="text-xs font-mono ${isToday ? 'text-gold font-bold' : 'text-muted'}">${day}</div>
+                  ${evs.map(ev => `<div class="mt-1 text-[10px] px-1 py-0.5 rounded bg-obsidian text-parchment truncate">${escapeHtml(ev.title)}</div>`).join('')}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function shiftMonth(delta) {
+      const cal = getCampaign().calendar;
+      cal.currentMonthIndex = (cal.currentMonthIndex + delta + cal.months.length) % cal.months.length;
+      saveState();
+      renderApp();
+    }
+
+    function setCalendarDay(day) {
+      const camp = getCampaign();
+      const cal = camp.calendar;
+      cal.currentDay = day;
+      const m = cal.months[cal.currentMonthIndex];
+      camp.inWorldDate = `${day} ${m.name}, ${cal.year}`;
+      saveState();
+      showToast(`Set in-world date to ${camp.inWorldDate}`);
+      renderApp();
+    }
+
+    function openCalendarEventModal() {
+      const cal = getCampaign().calendar;
+      showModal(`
+        <form onsubmit="saveCalendarEvent(event)" class="flex flex-col">
+          <div class="px-5 py-3.5 bg-obsidian border-b border-borderline flex items-center justify-between">
+            <h3 class="font-serif text-lg font-semibold text-parchment">Add Timeline Event</h3>
+            <button type="button" onclick="closeModal()" class="text-muted hover:text-parchment">✕</button>
+          </div>
+          <div class="p-5 space-y-3 text-xs">
+            <input name="title" required placeholder="Event Title" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment" />
+            <div class="grid grid-cols-2 gap-2">
+              <input name="day" type="number" min="1" max="30" value="${cal.currentDay}" class="px-3 py-2 rounded-lg bg-obsidian border border-borderline font-mono text-parchment" />
+              <select name="type" class="px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment"><option>Plot</option><option>Session</option><option>Holiday</option></select>
+            </div>
+          </div>
+          <div class="px-5 py-3 bg-obsidian border-t border-borderline flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-3 py-1.5 rounded-lg bg-slatecard border border-borderline text-xs">Cancel</button>
+            <button type="submit" class="px-4 py-1.5 rounded-lg bg-gold text-obsidian font-semibold text-xs">Save</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveCalendarEvent(ev) {
+      ev.preventDefault();
+      const f = ev.target;
+      const cal = getCampaign().calendar;
+      cal.events.push({ id: uid('ev'), monthIndex: cal.currentMonthIndex, day: parseInt(f.day.value, 10) || 1, title: f.title.value.trim(), type: f.type.value });
+      saveState();
+      closeModal();
+      renderApp();
+    }
+
+    // =========================================================================
+    // MODULE 10: MAPS & PINS
+    // =========================================================================
+    function renderMaps() {
+      const camp = getCampaign();
+      const m = camp.maps[0];
+      const pins = (m.pins || []).filter(p => state.gmMode || !p.isSecret);
+      return `
+        <div class="max-w-5xl mx-auto space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-serif text-2xl font-bold text-parchment">${escapeHtml(m.name)}</h2>
+              <p class="text-xs text-muted mt-0.5">Click anywhere on the map to drop a new pin.</p>
+            </div>
+            <label class="px-3.5 py-2 rounded-lg bg-slatecard hover:bg-slatehover border border-borderline text-xs cursor-pointer">
+              Upload Map Image
+              <input type="file" accept="image/*" onchange="uploadMapImage(event)" class="hidden" />
+            </label>
+          </div>
+          <div onclick="handleMapClick(event)" class="relative rounded-xl overflow-hidden border border-borderline bg-obsidian cursor-crosshair">
+            <img src="${m.imageUrl}" alt="${escapeHtml(m.name)}" class="w-full h-auto block select-none pointer-events-none" />
+            ${pins.map(p => `
+              <button onclick="event.stopPropagation(); clickMapPin('${p.id}')" style="left:${p.x}%; top:${p.y}%;" class="absolute -translate-x-1/2 -translate-y-1/2 group flex flex-col items-center">
+                <span class="w-4 h-4 rounded-full border-2 border-obsidian shadow-lg ${p.isSecret ? 'bg-red-500' : 'bg-gold'}"></span>
+                <span class="mt-1 px-2 py-0.5 rounded bg-obsidian/90 border border-borderline text-[10px] font-medium whitespace-nowrap text-parchment">${escapeHtml(p.label)}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function handleMapClick(ev) {
+      const rect = ev.currentTarget.getBoundingClientRect();
+      const x = Math.round(((ev.clientX - rect.left) / rect.width) * 100);
+      const y = Math.round(((ev.clientY - rect.top) / rect.height) * 100);
+      showModal(`
+        <form onsubmit="saveMapPin(event, ${x}, ${y})" class="flex flex-col">
+          <div class="px-5 py-3.5 bg-obsidian border-b border-borderline flex items-center justify-between">
+            <h3 class="font-serif text-lg font-semibold text-parchment">Drop Map Pin</h3>
+            <button type="button" onclick="closeModal()" class="text-muted hover:text-parchment">✕</button>
+          </div>
+          <div class="p-5 space-y-3 text-xs">
+            <input name="label" required placeholder="Pin Label" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment" />
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" name="isSecret" class="accent-gold" />
+              <span>GM-Only Secret Pin</span>
+            </label>
+          </div>
+          <div class="px-5 py-3 bg-obsidian border-t border-borderline flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-3 py-1.5 rounded-lg bg-slatecard border border-borderline text-xs">Cancel</button>
+            <button type="submit" class="px-4 py-1.5 rounded-lg bg-gold text-obsidian font-semibold text-xs">Drop Pin</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveMapPin(ev, x, y) {
+      ev.preventDefault();
+      getCampaign().maps[0].pins.push({
+        id: uid('pin'), x, y,
+        label: ev.target.label.value.trim(),
+        entityId: '',
+        isSecret: ev.target.isSecret.checked
+      });
+      saveState();
+      closeModal();
+      renderApp();
+    }
+
+    function clickMapPin(id) {
+      const m = getCampaign().maps[0];
+      const p = m.pins.find(x => x.id === id);
+      if (!p) return;
+      if (p.entityId) openEntityDetailModal(p.entityId);
+      else showToast(`Pin: ${p.label}`);
+    }
+
+    function uploadMapImage(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        getCampaign().maps[0].imageUrl = reader.result;
+        getCampaign().maps[0].name = file.name.replace(/\.[^/.]+$/, '');
+        saveState();
+        renderApp();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // =========================================================================
+    // MODULE 11: RELATIONSHIP GRAPH
+    // =========================================================================
+    function renderGraph() {
+      return `
+        <div class="max-w-5xl mx-auto space-y-4">
+          <div>
+            <h2 class="font-serif text-2xl font-bold text-parchment">Relationship Graph</h2>
+            <p class="text-xs text-muted mt-0.5">Visual map of how your entities and quests connect. Click any node to open it.</p>
+          </div>
+          <div class="bg-slatecard border border-borderline rounded-xl overflow-hidden">
+            <canvas id="graph-canvas" class="w-full h-[460px] block cursor-pointer"></canvas>
+          </div>
+        </div>
+      `;
+    }
+
+    function initGraphCanvas() {
+      const canvas = document.getElementById('graph-canvas');
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+      const ctx = canvas.getContext('2d');
+      const camp = getCampaign();
+      const entities = camp.entities.filter(e => state.gmMode || !e.isSecret);
+      const nodes = entities.map((e, i) => {
+        const angle = (i / Math.max(1, entities.length)) * Math.PI * 2;
+        const r = Math.min(canvas.width, canvas.height) * 0.34;
+        return {
+          id: e.id, label: e.name, type: e.type, links: e.links || [],
+          x: canvas.width / 2 + Math.cos(angle) * r,
+          y: canvas.height / 2 + Math.sin(angle) * r
+        };
+      });
+      const colorMap = { NPC: '#d4a84f', Location: '#38bdf8', Faction: '#f87171', Item: '#a78bfa', Deity: '#34d399' };
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      // Edges
+      ctx.strokeStyle = 'rgba(212,168,79,0.28)';
+      ctx.lineWidth = 1.5;
+      nodes.forEach(n => {
+        n.links.forEach(tid => {
+          const target = nodes.find(x => x.id === tid);
+          if (!target) return;
+          ctx.beginPath();
+          ctx.moveTo(n.x, n.y);
+          ctx.lineTo(target.x, target.y);
+          ctx.stroke();
+        });
+      });
+      // Nodes
+      nodes.forEach(n => {
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, 18, 0, Math.PI * 2);
+        ctx.fillStyle = colorMap[n.type] || '#d4a84f';
+        ctx.fill();
+        ctx.strokeStyle = '#0f1014';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#ede8dc';
+        ctx.font = '12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(n.label, n.x, n.y + 32);
+      });
+      canvas.onclick = (ev) => {
+        const b = canvas.getBoundingClientRect();
+        const mx = ev.clientX - b.left, my = ev.clientY - b.top;
+        const hit = nodes.find(n => Math.hypot(n.x - mx, n.y - my) < 22);
+        if (hit) openEntityDetailModal(hit.id);
+      };
+    }
+
+    // =========================================================================
+    // CAMPAIGNS MODAL & BACKUPS
+    // =========================================================================
+    function openCampaignModal() {
+      showModal(`
+        <div class="flex flex-col max-h-[85vh]">
+          <div class="px-5 py-3.5 bg-obsidian border-b border-borderline flex items-center justify-between">
+            <h3 class="font-serif text-lg font-semibold text-parchment">Campaigns</h3>
+            <button onclick="closeModal()" class="text-muted hover:text-parchment">✕</button>
+          </div>
+          <div class="p-5 overflow-y-auto space-y-5 text-xs">
+            <div class="space-y-2">
+              <h4 class="uppercase tracking-wider text-muted font-semibold text-[11px]">Switch Campaign</h4>
+              ${state.campaigns.map(c => `
+                <div class="flex items-center justify-between p-3 rounded-lg bg-obsidian border ${c.id === state.activeCampaignId ? 'border-gold' : 'border-borderline'} gap-2">
+                  <div class="cursor-pointer flex-1 min-w-0" onclick="selectCampaign('${c.id}')">
+                    <div class="font-serif font-semibold text-sm text-parchment truncate">${escapeHtml(c.name)}</div>
+                    <div class="text-muted">${escapeHtml(c.system || 'System-Agnostic')} • ${c.entities.length} entities • ${c.sessions.length} sessions</div>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button onclick="duplicateCampaign('${c.id}')" class="px-2 py-1 rounded bg-slatecard hover:bg-slatehover border border-borderline text-[11px] text-parchment">Duplicate</button>
+                    <button onclick="exportSingleCampaign('${c.id}')" class="px-2 py-1 rounded bg-slatecard hover:bg-slatehover border border-borderline text-[11px] text-gold">Export</button>
+                    ${state.campaigns.length > 1 ? `<button onclick="deleteCampaign('${c.id}')" class="text-muted hover:text-red-400 px-2">Delete</button>` : ''}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+            <form onsubmit="createCampaign(event)" class="space-y-2 pt-3 border-t border-borderline">
+              <h4 class="uppercase tracking-wider text-muted font-semibold text-[11px]">Create New Campaign</h4>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input name="name" required placeholder="Campaign Name" class="sm:col-span-2 px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment" />
+                <input name="system" placeholder="System (e.g. D&D 5e)" class="px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment" />
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-1">
+                <button type="submit" class="px-4 py-2 rounded-lg bg-gold text-obsidian font-semibold">Create Campaign</button>
+                <button type="button" onclick="closeModal(); showLandingScreen();" class="px-3 py-2 rounded-lg bg-obsidian hover:bg-slatehover border border-borderline text-muted hover:text-parchment">Back to Landing Page</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `);
+    }
+
+    function selectCampaign(id) {
+      state.activeCampaignId = id;
+      saveState();
+      closeModal();
+      renderApp();
+    }
+
+    function createCampaign(ev) {
+      ev.preventDefault();
+      const f = ev.target;
+      const camp = {
+        id: uid('camp'),
+        name: f.name.value.trim(),
+        system: f.system.value.trim() || 'System-Agnostic',
+        inWorldDate: 'Day 1',
+        nextSessionDate: 'TBD',
+        entities: [], quests: [], sessions: [], party: [],
+        combat: { round: 1, turnIndex: 0, combatants: [] },
+        ...createDefaultExtensions()
+      };
+      camp.maps[0].pins = [];
+      state.campaigns.push(camp);
+      state.activeCampaignId = camp.id;
+      saveState();
+      closeModal();
+      showToast(`Created "${camp.name}"!`, 'success');
+      renderApp();
+    }
+
+    function deleteCampaign(id) {
+      if (state.campaigns.length <= 1) return;
+      state.campaigns = state.campaigns.filter(c => c.id !== id);
+      if (state.activeCampaignId === id) state.activeCampaignId = state.campaigns[0].id;
+      saveState();
+      openCampaignModal();
+      renderApp();
+    }
+
+    function duplicateCampaign(id) {
+      const orig = state.campaigns.find(c => c.id === id);
+      if (!orig) return;
+      const copy = JSON.parse(JSON.stringify(orig));
+      copy.id = uid('camp');
+      copy.name = `${orig.name} (Copy)`;
+      state.campaigns.push(copy);
+      state.activeCampaignId = copy.id;
+      saveState();
+      closeModal();
+      showToast(`Duplicated "${orig.name}"!`, 'success');
+      renderApp();
+    }
+
+    function exportSingleCampaign(id) {
+      const camp = state.campaigns.find(c => c.id === id);
+      if (!camp) return;
+      const blob = new Blob([JSON.stringify({ chronicleCampaign: true, campaign: camp }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const slug = camp.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'campaign';
+      a.download = `chronicle-${slug}-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Exported "${camp.name}" JSON`, 'success');
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `chronicle-all-campaigns-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported all campaigns JSON', 'success');
+    }
+
+    function importData(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed && parsed.chronicleCampaign && parsed.campaign) {
+            const camp = ensureCampaignExtensions(parsed.campaign);
+            camp.id = uid('camp');
+            state.campaigns.push(camp);
+            state.activeCampaignId = camp.id;
+            saveState();
+            showToast(`Imported campaign "${camp.name}"!`, 'success');
+            renderApp();
+          } else if (parsed && Array.isArray(parsed.campaigns) && parsed.campaigns.length > 0) {
+            state = parsed;
+            state.campaigns.forEach(ensureCampaignExtensions);
+            saveState();
+            showToast('Imported campaign data!', 'success');
+            renderApp();
+          } else showToast('Invalid Chronicle JSON file', 'error');
+        } catch (err) {
+          showToast('Failed to parse JSON file', 'error');
+        }
+      };
+      reader.readAsText(file);
+      ev.target.value = '';
+    }
+
+    // =========================================================================
+    // DICE ROLLER
+    // =========================================================================
+    function toggleDicePanel() {
+      document.getElementById('dice-panel').classList.toggle('hidden');
+      renderDiceHistory();
+    }
+
+    function setDiceMode(mode) {
+      diceMode = mode;
+      document.querySelectorAll('.dmode-btn').forEach(btn => {
+        const active = btn.dataset.dmode === mode;
+        btn.className = `dmode-btn flex-1 py-1 rounded border text-xs ${active ? 'border-gold bg-gold/20 text-gold font-semibold' : 'border-borderline bg-obsidian text-muted'}`;
+      });
+    }
+
+    function quickRoll(sides) {
+      const r1 = Math.floor(Math.random() * sides) + 1;
+      let total = r1, detail = `[${r1}]`;
+      if (sides === 20 && diceMode !== 'normal') {
+        const r2 = Math.floor(Math.random() * 20) + 1;
+        total = diceMode === 'adv' ? Math.max(r1, r2) : Math.min(r1, r2);
+        detail = `${diceMode.toUpperCase()} [${r1}, ${r2}]`;
+      }
+      logRoll(`1d${sides}`, total, detail);
+    }
+
+    function handleCustomRoll(ev) {
+      ev.preventDefault();
+      const input = document.getElementById('dice-formula');
+      const formula = input.value.trim();
+      if (rollFormulaString(formula)) input.value = '';
+    }
+
+    function rollFormulaString(formula) {
+      const m = formula.replace(/\s+/g, '').match(/^(\d*)d(\d+)([+-]\d+)?$/i);
+      if (!m) { showToast('Use format like 2d6+3', 'error'); return false; }
+      const count = Math.min(100, Math.max(1, parseInt(m[1] || '1', 10)));
+      const sides = Math.min(1000, Math.max(2, parseInt(m[2], 10)));
+      const mod = parseInt(m[3] || '0', 10);
+      const rolls = Array.from({ length: count }, () => Math.floor(Math.random() * sides) + 1);
+      const total = rolls.reduce((a, b) => a + b, 0) + mod;
+      logRoll(formula, total, `[${rolls.join(', ')}]${mod ? (mod > 0 ? ` +${mod}` : ` ${mod}`) : ''}`);
+      return true;
+    }
+
+    function logRoll(label, total, detail) {
+      state.diceHistory.unshift({ label, total, detail, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+      state.diceHistory = state.diceHistory.slice(0, 15);
+      saveState();
+      renderDiceHistory();
+      showToast(`Rolled ${label}: ${total}`, 'success');
+    }
+
+    function renderDiceHistory() {
+      const box = document.getElementById('dice-history');
+      if (!box) return;
+      box.innerHTML = (state.diceHistory || []).map(h => `
+        <div class="flex items-center justify-between px-2 py-1 rounded bg-obsidian border border-borderline text-[11px] font-mono">
+          <span class="text-muted">${escapeHtml(h.label)} <span class="text-[10px]">${escapeHtml(h.detail)}</span></span>
+          <span class="text-gold font-bold">${h.total}</span>
+        </div>
+      `).join('') || `<p class="text-[11px] text-muted italic text-center">No rolls yet.</p>`;
+    }
+
+    // =========================================================================
+    // RANDOM TABLES & SCRATCHPAD DRAWERS
+    // =========================================================================
+    function toggleRandomDrawer() {
+      document.getElementById('scratchpad-drawer').classList.add('translate-x-full');
+      document.getElementById('random-drawer').classList.toggle('translate-x-full');
+      renderRandomDrawerIfOpen();
+    }
+
+    function renderRandomDrawerIfOpen() {
+      const dr = document.getElementById('random-drawer');
+      if (!dr || dr.classList.contains('translate-x-full')) return;
+      const camp = getCampaign();
+      document.getElementById('random-drawer-body').innerHTML = `
+        <button onclick="openNewRandomTableModal()" class="w-full py-2 rounded-lg bg-gold/15 hover:bg-gold/25 border border-gold/40 text-gold text-xs font-semibold transition">+ New Custom Table</button>
+        ${lastRandomResult ? `
+          <div class="p-3 rounded-xl bg-gold/15 border border-gold/40 space-y-2">
+            <div class="text-[10px] uppercase tracking-wider text-gold font-semibold">Rolled: ${escapeHtml(lastRandomResult.tableName)}</div>
+            <div class="text-sm font-medium text-parchment">${escapeHtml(lastRandomResult.text)}</div>
+            <button onclick="saveRandomToWiki()" class="px-2.5 py-1 rounded bg-gold text-obsidian text-[11px] font-semibold">Save to Wiki</button>
+          </div>
+        ` : ''}
+        ${(camp.randomTables || []).map(t => `
+          <div class="bg-obsidian border border-borderline rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold text-xs text-parchment truncate">${escapeHtml(t.name)}</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="rollRandomTable('${t.id}')" class="px-2.5 py-1 rounded bg-gold/20 hover:bg-gold/30 border border-gold/40 text-gold text-[11px] font-semibold">Roll</button>
+                <button onclick="deleteRandomTable('${t.id}')" class="text-[11px] text-muted hover:text-red-400 px-1">✕</button>
+              </div>
+            </div>
+            <ul class="text-[11px] text-muted space-y-0.5 max-h-24 overflow-y-auto">
+              ${t.entries.map(e => `<li>• ${escapeHtml(e)}</li>`).join('')}
+            </ul>
+          </div>
+        `).join('')}
+      `;
+    }
+
+    function rollRandomTable(id) {
+      const t = getCampaign().randomTables.find(x => x.id === id);
+      if (!t || !t.entries.length) return;
+      const pick = t.entries[Math.floor(Math.random() * t.entries.length)];
+      lastRandomResult = { tableName: t.name, category: t.category, text: pick };
+      renderRandomDrawerIfOpen();
+    }
+
+    function saveRandomToWiki() {
+      if (!lastRandomResult) return;
+      getCampaign().entities.unshift({
+        id: uid('ent'),
+        type: lastRandomResult.category === 'NPC' ? 'NPC' : 'Item',
+        name: lastRandomResult.text.slice(0, 42),
+        summary: `Generated from "${lastRandomResult.tableName}"`,
+        description: lastRandomResult.text,
+        tags: ['generated'], isSecret: false, attrs: [], links: []
+      });
+      saveState();
+      showToast('Saved rolled entry to Wiki!', 'success');
+      renderApp();
+    }
+
+    function openNewRandomTableModal() {
+      showModal(`
+        <form onsubmit="saveCustomRandomTable(event)" class="flex flex-col">
+          <div class="px-5 py-3.5 bg-obsidian border-b border-borderline flex items-center justify-between">
+            <h3 class="font-serif text-lg font-semibold text-parchment">New Random Table</h3>
+            <button type="button" onclick="closeModal()" class="text-muted hover:text-parchment">✕</button>
+          </div>
+          <div class="p-5 space-y-3 text-xs">
+            <div class="grid grid-cols-3 gap-2">
+              <input name="name" required placeholder="Table Name (e.g. Tavern Drinks)" class="col-span-2 px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment" />
+              <select name="category" class="px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment">
+                <option>NPC</option><option>Hook</option><option>Encounter</option><option>Loot</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[11px] text-muted block mb-1">Entries (one per line)</label>
+              <textarea name="entries" required rows="5" placeholder="Entry 1&#10;Entry 2&#10;Entry 3" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-borderline text-parchment"></textarea>
+            </div>
+          </div>
+          <div class="px-5 py-3 bg-obsidian border-t border-borderline flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-3 py-1.5 rounded-lg bg-slatecard border border-borderline text-xs">Cancel</button>
+            <button type="submit" class="px-4 py-1.5 rounded-lg bg-gold text-obsidian font-semibold text-xs">Save Table</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveCustomRandomTable(ev) {
+      ev.preventDefault();
+      const f = ev.target;
+      const entries = f.entries.value.split('\n').map(l => l.trim()).filter(Boolean);
+      if (entries.length === 0) { showToast('Add at least one entry line.', 'error'); return; }
+      getCampaign().randomTables.unshift({ id: uid('rt'), name: f.name.value.trim(), category: f.category.value, entries });
+      saveState();
+      closeModal();
+      showToast('Custom table added!', 'success');
+      renderRandomDrawerIfOpen();
+    }
+
+    function deleteRandomTable(id) {
+      const camp = getCampaign();
+      camp.randomTables = camp.randomTables.filter(t => t.id !== id);
+      saveState();
+      renderRandomDrawerIfOpen();
+    }
+
+    function toggleScratchpad() {
+      document.getElementById('random-drawer').classList.add('translate-x-full');
+      document.getElementById('scratchpad-drawer').classList.toggle('translate-x-full');
+      renderScratchpadIfOpen();
+    }
+
+    function renderScratchpadIfOpen() {
+      const dr = document.getElementById('scratchpad-drawer');
+      if (!dr || dr.classList.contains('translate-x-full')) return;
+      const pad = getCampaign().scratchpad;
+      document.getElementById('scratchpad-body').innerHTML = `
+        <div>
+          <label class="text-[10px] uppercase tracking-wider text-gold font-semibold block mb-1">Live Notes</label>
+          <textarea oninput="getCampaign().scratchpad.notes=this.value; saveState()" rows="8" class="w-full p-2.5 rounded-lg bg-obsidian border border-borderline text-parchment">${escapeHtml(pad.notes || '')}</textarea>
+        </div>
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] uppercase tracking-wider text-gold font-semibold">Improvised NPCs</span>
+          </div>
+          ${(pad.improvisedNpcs || []).map(n => `
+            <div class="p-2.5 rounded-lg bg-obsidian border border-borderline space-y-1">
+              <div class="font-semibold text-parchment">${escapeHtml(n.name)}</div>
+              <div class="text-muted text-[11px]">${escapeHtml(n.note || '')}</div>
+              <button onclick="promoteImpNpc('${n.id}')" class="text-[10px] text-gold hover:underline">Promote to Wiki →</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function promoteImpNpc(id) {
+      const camp = getCampaign();
+      const idx = camp.scratchpad.improvisedNpcs.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      const [n] = camp.scratchpad.improvisedNpcs.splice(idx, 1);
+      camp.entities.unshift({ id: uid('ent'), type: 'NPC', name: n.name, summary: n.note, description: n.note, tags: ['improvised'], isSecret: false, attrs: [], links: [] });
+      saveState();
+      showToast(`Promoted "${n.name}" to Wiki!`, 'success');
+      renderApp();
+    }
+
+    // =========================================================================
+    // COMMAND PALETTE (Ctrl+K)
+    // =========================================================================
+    function openCmdPalette() {
+      document.getElementById('cmd-palette').classList.remove('hidden');
+      const input = document.getElementById('cmd-input');
+      input.value = '';
+      renderCmdResults('');
+      setTimeout(() => input.focus(), 20);
+    }
+
+    function closeCmdPalette() {
+      document.getElementById('cmd-palette').classList.add('hidden');
+    }
+
+    function handleCmdKey(ev) {
+      if (ev.key === 'Escape') closeCmdPalette();
+      if (ev.key === 'Enter') {
+        const val = ev.target.value.trim();
+        if (/^\d*d\d+([+-]\d+)?$/i.test(val)) {
+          rollFormulaString(val);
+          closeCmdPalette();
+        }
+      }
+    }
+
+    function renderCmdResults(q) {
+      const camp = getCampaign();
+      const query = (q || '').trim().toLowerCase();
+      const items = [];
+      if (/^\d*d\d+([+-]\d+)?$/i.test(query)) {
+        items.push(`<button onclick="rollFormulaString('${escapeHtml(query)}'); closeCmdPalette()" class="w-full text-left px-3 py-2 rounded-lg bg-gold/20 border border-gold/40 text-gold font-mono">🎲 Roll ${escapeHtml(query)}</button>`);
+      }
+      NAV_ITEMS.filter(t => !query || t.label.toLowerCase().includes(query)).forEach(t => {
+        items.push(`<button onclick="setTab('${t.id}'); closeCmdPalette()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slatehover text-parchment">${t.icon} Go to ${t.label}</button>`);
+      });
+      camp.entities.filter(e => (state.gmMode || !e.isSecret) && (!query || e.name.toLowerCase().includes(query))).slice(0, 8).forEach(e => {
+        items.push(`<button onclick="openEntityDetailModal('${e.id}'); closeCmdPalette()" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slatehover text-parchment">📜 ${escapeHtml(e.name)} <span class="text-muted text-[10px]">${e.type}</span></button>`);
+      });
+      document.getElementById('cmd-results').innerHTML = items.join('') || `<p class="text-muted p-3 text-center">No matches found.</p>`;
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openCmdPalette();
+      }
+    });
+
+    // =========================================================================
+    // AMBIENT SOUNDBOARD, PRINTABLE HANDOUTS & EXTRA SRD LOOKUPS
+    // =========================================================================
+    function openSoundboardModal() {
+      const list = getCampaign().soundboard || [];
+      showModal(`
+        <div class="flex flex-col max-h-[85vh]">
+          <div class="px-5 py-3.5 bg-obsidian border-b border-borderline flex items-center justify-between">
+            <h3 class="font-serif text-lg font-semibold text-parchment">🎵 Ambient Soundboard &amp; Links</h3>
+            <button type="button" onclick="closeModal()" class="text-muted hover:text-parchment">✕</button>
+          </div>
+          <div class="p-5 overflow-y-auto space-y-4 text-xs">
+            <form onsubmit="addSoundLink(event)" class="grid grid-cols-1 sm:grid-cols-6 gap-2 bg-obsidian p-3 rounded-lg border border-borderline">
+              <input name="name" required placeholder="Track / Playlist Name" class="sm:col-span-2 px-2.5 py-1.5 rounded bg-charcoal border border-borderline text-parchment" />
+              <select name="category" class="px-2 py-1.5 rounded bg-charcoal border border-borderline text-parchment">
+                <option>Tavern</option><option>Dungeon</option><option>Battle</option><option>Travel</option><option>Boss</option>
+              </select>
+              <input name="url" type="url" required placeholder="https://..." class="sm:col-span-2 px-2.5 py-1.5 rounded bg-charcoal border border-borderline text-parchment" />
+              <button type="submit" class="px-3 py-1.5 rounded bg-gold text-obsidian font-semibold">Add</button>
+            </form>
+            <div class="space-y-2">
+              ${list.length === 0 ? `<p class="text-muted italic text-center py-4">No saved audio links yet.</p>` : list.map(s => `
+                <div class="flex items-center justify-between gap-3 p-3 rounded-lg bg-obsidian border border-borderline">
+                  <div class="min-w-0">
+                    <div class="font-semibold text-parchment truncate">${escapeHtml(s.name)}</div>
+                    <span class="text-[10px] text-gold font-mono uppercase">${escapeHtml(s.category || 'Ambience')}</span>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1 rounded bg-gold/20 hover:bg-gold/30 border border-gold/40 text-gold font-semibold">Open ↗</a>
+                    <button onclick="deleteSoundLink('${s.id}')" class="text-muted hover:text-red-400 px-1">✕</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    function addSoundLink(ev) {
+      ev.preventDefault();
+      const f = ev.target;
+      getCampaign().soundboard.unshift({ id: uid('snd'), name: f.name.value.trim(), category: f.category.value, url: f.url.value.trim() });
+      saveState();
+      openSoundboardModal();
+    }
+
+    function deleteSoundLink(id) {
+      const camp = getCampaign();
+      camp.soundboard = camp.soundboard.filter(s => s.id !== id);
+      saveState();
+      openSoundboardModal();
+    }
+
+    function printHandoutWindow(title, subtitle, bodyHtml) {
+      const win = window.open('', '_blank', 'width=800,height=650');
+      if (!win) { showToast('Pop-up blocked — allow pop-ups to print handouts.', 'error'); return; }
+      win.document.write(`<!DOCTYPE html><html><head><title>${escapeHtml(title)}</title>
+        <style>
+          body { font-family: Georgia, serif; max-width: 720px; margin: 40px auto; color: #1c1917; line-height: 1.6; padding: 0 20px; }
+          h1 { margin-bottom: 4px; border-bottom: 2px solid #b45309; padding-bottom: 8px; }
+          .sub { color: #57534e; font-style: italic; margin-bottom: 24px; font-size: 14px; }
+          .box { background: #fafaf9; border: 1px solid #d6d3d1; padding: 14px 18px; border-radius: 6px; margin-top: 16px; }
+          @media print { .no-print { display: none; } }
+        </style></head><body>
+        <button class="no-print" onclick="window.print()" style="float:right;padding:6px 14px;cursor:pointer;">Print / Save PDF</button>
+        <h1>${escapeHtml(title)}</h1>
+        <div class="sub">${escapeHtml(subtitle)}</div>
+        ${bodyHtml}
+      </body></html>`);
+      win.document.close();
+    }
+
+    function printEntityHandout(id) {
+      const e = getCampaign().entities.find(x => x.id === id);
+      if (!e) return;
+      const attrs = (e.attrs || []).map(a => `<li><strong>${escapeHtml(a.key)}:</strong> ${escapeHtml(a.value)}</li>`).join('');
+      printHandoutWindow(
+        e.name,
+        `${e.type} • Player Handout (GM Secrets Removed)`,
+        `<p><em>${escapeHtml(e.summary || '')}</em></p><div class="box">${escapeHtml(e.description || '').replace(/\n/g, '<br/>')}</div>${attrs ? `<ul>${attrs}</ul>` : ''}`
+      );
+    }
+
+    function printSessionHandout(id) {
+      const s = getCampaign().sessions.find(x => x.id === id);
+      if (!s) return;
+      printHandoutWindow(
+        `Session #${s.number}: ${s.title}`,
+        `${s.inWorldDate || ''} • ${s.realDate || ''} (Player Recap)`,
+        `<div class="box">${escapeHtml(s.recap || '').replace(/\n/g, '<br/>')}</div>` +
+        (s.decisions ? `<h3>Key Decisions</h3><p>${escapeHtml(s.decisions)}</p>` : '') +
+        (s.loot ? `<h3>Loot Gained</h3><p>${escapeHtml(s.loot)}</p>` : '')
+      );
+    }
+
+    async function openSrdSpellsModal() {
+      showModal(`
+        <div class="flex flex-col max-h-[85vh]">
+          <div class="px-5 py-3.5 bg-obsidian border-b border-borderline flex items-center justify-between">
+            <div><h3 class="font-serif text-lg font-semibold text-parchment">D&amp;D 5e SRD Spell Lookup</h3><p class="text-[11px] text-muted">Search spells via dnd5eapi.co and save to Wiki</p></div>
+            <button type="button" onclick="closeModal()" class="text-muted hover:text-parchment">✕</button>
+          </div>
+          <div class="p-4 border-b border-borderline bg-charcoal">
+            <input id="srd-spells-input" type="text" placeholder="Search spell (e.g. Fireball, Shield, Cure Wounds)..." oninput="filterSrdSpells(this.value)" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-borderline text-sm text-parchment" />
+          </div>
+          <div id="srd-spells-list" class="p-4 overflow-y-auto space-y-2 flex-1 min-h-[220px] text-xs"><p class="text-muted text-center py-6">Loading SRD spells...</p></div>
+        </div>
+      `);
+      if (!srdSpellsIndex) {
+        try {
+          const res = await fetch('https://www.dnd5eapi.co/api/spells');
+          const data = await res.json();
+          srdSpellsIndex = Array.isArray(data.results) ? data.results : [];
+        } catch (err) {
+          const box = document.getElementById('srd-spells-list');
+          if (box) box.innerHTML = `<p class="text-red-300 text-center py-6">Could not reach dnd5eapi.co.</p>`;
+          return;
+        }
+      }
+      filterSrdSpells('');
+    }
+
+    function filterSrdSpells(q) {
+      const box = document.getElementById('srd-spells-list');
+      if (!box || !srdSpellsIndex) return;
+      const query = (q || '').trim().toLowerCase();
+      const matches = srdSpellsIndex.filter(s => !query || s.name.toLowerCase().includes(query)).slice(0, 40);
+      box.innerHTML = matches.map(s => `
+        <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-obsidian border border-borderline">
+          <span class="text-parchment font-medium">${escapeHtml(s.name)}</span>
+          <button onclick="importSrdSpell('${escapeHtml(s.index)}', this)" class="px-3 py-1 rounded bg-gold/20 hover:bg-gold/35 border border-gold/40 text-gold font-semibold text-[11px]">+ Save to Wiki</button>
+        </div>
+      `).join('') || `<p class="text-muted text-center py-4">No matching spells.</p>`;
+    }
+
+    async function importSrdSpell(index, btn) {
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+      try {
+        const res = await fetch(`https://www.dnd5eapi.co/api/spells/${encodeURIComponent(index)}`);
+        const sp = await res.json();
+        getCampaign().entities.unshift({
+          id: uid('ent'), type: 'Item', name: `${sp.name} (Spell)`,
+          summary: `Lvl ${sp.level} ${sp.school?.name || ''} • ${sp.casting_time || ''} • ${sp.range || ''}`,
+          description: (sp.desc || []).join('\n\n'),
+          tags: ['spell', 'srd'], isSecret: false,
+          attrs: [{ key: 'Level', value: String(sp.level) }, { key: 'Duration', value: sp.duration || '-' }],
+          links: []
+        });
+        saveState();
+        showToast(`Saved spell "${sp.name}" to Wiki!`, 'success');
+        if (btn) btn.textContent = 'Saved ✓';
+        renderApp();
+      } catch (e) { showToast('Failed to fetch spell.', 'error'); }
+    }
+
+    async function openSrdMagicItemsModal() {
+      showModal(`
+        <div class="flex flex-col max-h-[85vh]">
+          <div class="px-5 py-3.5 bg-obsidian border-b border-borderline flex items-center justify-between">
+            <div><h3 class="font-serif text-lg font-semibold text-parchment">D&amp;D 5e SRD Magic Items</h3><p class="text-[11px] text-muted">Search magic items via dnd5eapi.co and add to Loot</p></div>
+            <button type="button" onclick="closeModal()" class="text-muted hover:text-parchment">✕</button>
+          </div>
+          <div class="p-4 border-b border-borderline bg-charcoal">
+            <input id="srd-items-input" type="text" placeholder="Search item (e.g. Bag of Holding, Cloak of Protection)..." oninput="filterSrdMagicItems(this.value)" class="w-full px-3 py-2 rounded-lg bg-obsidian border border-borderline text-sm text-parchment" />
+          </div>
+          <div id="srd-items-list" class="p-4 overflow-y-auto space-y-2 flex-1 min-h-[220px] text-xs"><p class="text-muted text-center py-6">Loading SRD magic items...</p></div>
+        </div>
+      `);
+      if (!srdMagicItemsIndex) {
+        try {
+          const res = await fetch('https://www.dnd5eapi.co/api/magic-items');
+          const data = await res.json();
+          srdMagicItemsIndex = Array.isArray(data.results) ? data.results : [];
+        } catch (err) {
+          const box = document.getElementById('srd-items-list');
+          if (box) box.innerHTML = `<p class="text-red-300 text-center py-6">Could not reach dnd5eapi.co.</p>`;
+          return;
+        }
+      }
+      filterSrdMagicItems('');
+    }
+
+    function filterSrdMagicItems(q) {
+      const box = document.getElementById('srd-items-list');
+      if (!box || !srdMagicItemsIndex) return;
+      const query = (q || '').trim().toLowerCase();
+      const matches = srdMagicItemsIndex.filter(i => !query || i.name.toLowerCase().includes(query)).slice(0, 40);
+      box.innerHTML = matches.map(i => `
+        <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-obsidian border border-borderline">
+          <span class="text-parchment font-medium">${escapeHtml(i.name)}</span>
+          <button onclick="importSrdMagicItem('${escapeHtml(i.index)}', this)" class="px-3 py-1 rounded bg-gold/20 hover:bg-gold/35 border border-gold/40 text-gold font-semibold text-[11px]">+ Add to Loot</button>
+        </div>
+      `).join('') || `<p class="text-muted text-center py-4">No matching magic items.</p>`;
+    }
+
+    async function importSrdMagicItem(index, btn) {
+      if (btn) { btn.disabled = true; btn.textContent = 'Adding...'; }
+      try {
+        const res = await fetch(`https://www.dnd5eapi.co/api/magic-items/${encodeURIComponent(index)}`);
+        const it = await res.json();
+        getCampaign().economy.items.unshift({
+          id: uid('inv'), name: it.name, qty: 1,
+          value: it.rarity?.name || 'Magic', owner: 'Party Stash',
+          description: (it.desc || []).slice(0, 2).join(' ')
+        });
+        saveState();
+        showToast(`Added "${it.name}" to Loot!`, 'success');
+        if (btn) btn.textContent = 'Added ✓';
+        renderApp();
+      } catch (e) { showToast('Failed to fetch magic item.', 'error'); }
+    }
+
+    // Boot
+    applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
+    renderApp();
+    if (showLanding) showLandingScreen();
+  </script>
+</body>
+</html>
